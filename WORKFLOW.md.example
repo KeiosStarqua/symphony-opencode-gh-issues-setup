@@ -1,0 +1,74 @@
+---
+tracker:
+  kind: github
+  endpoint: https://api.github.com/graphql
+  api_key: $GITHUB_TOKEN
+  project_slug: "1"
+  active_states:
+    - "Todo"
+    - "In Progress"
+  terminal_states:
+    - "Done"
+    - "Closed"
+
+polling:
+  interval_ms: 30000
+
+workspace:
+  root: ~/symphony_workspaces
+
+hooks:
+  after_create: |
+    echo "Workspace created for {{issue.identifier}}"
+  before_run: |
+    echo "Starting work on {{issue.identifier}}: {{issue.title}}"
+  after_run: |
+    echo "Completed work on {{issue.identifier}}"
+  before_remove: |
+    echo "Cleaning up workspace for {{issue.identifier}}"
+  timeout_ms: 60000
+
+agent:
+  max_concurrent_agents: 5
+  max_turns: 20
+  max_retry_backoff_ms: 300000
+  max_concurrent_agents_by_state:
+    "in progress": 3
+
+codex:
+  command: codex app-server
+  approval_policy: AskForApproval
+  thread_sandbox: sandbox
+  turn_sandbox_policy: allow
+  turn_timeout_ms: 3600000
+  read_timeout_ms: 5000
+  stall_timeout_ms: 300000
+
+server:
+  port: 8080
+---
+
+You are a coding agent working on GitHub Issues. Your task is to address the issue below.
+
+## Issue Information
+- **ID**: {{issue.id}}
+- **Identifier**: {{issue.identifier}}
+- **Title**: {{issue.title}}
+- **Description**: {{issue.description}}
+- **State**: {{issue.state}}
+- **Priority**: {{issue.priority}}
+- **Labels**: {{issue.labels}}
+- **URL**: {{issue.url}}
+
+{% if attempt %}
+## Continuation (Attempt {{attempt}})
+This is a retry/continuation attempt. The previous attempt may have failed or timed out.
+{% endif %}
+
+## Instructions
+1. Read and understand the issue details
+2. Create or update any necessary files to address the issue
+3. Write tests for any new functionality
+4. Ensure all tests pass before completing
+
+Work only within the workspace directory. Do not modify files outside the workspace.
