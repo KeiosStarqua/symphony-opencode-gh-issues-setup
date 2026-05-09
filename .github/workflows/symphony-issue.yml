@@ -31,7 +31,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           model: openrouter/minimax/minimax-m2.7
-          issue: ${{ github.event.issue.number }}
+          prompt: |
+            You are handling GitHub Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
+            
+            Description:
+            ${{ github.event.issue.body }}
+            
+            Work on this issue in the repository. Create a branch, implement the fix, and open a PR.
 
       - name: Remove symphony label when done
         if: always()
