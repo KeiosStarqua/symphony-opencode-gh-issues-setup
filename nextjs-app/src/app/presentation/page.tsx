@@ -66,11 +66,12 @@ Symphony turns project work into isolated, autonomous implementation runs
 Questions?
 `;
 
-const { html } = marp.render(markdown);
+const { html, css } = marp.render(markdown);
 
 export default function Presentation() {
   return (
     <div className="min-h-screen bg-zinc-950 flex flex-col">
+      <style>{css}</style>
       <header className="p-4 border-b border-zinc-800">
         <h1 className="text-zinc-50 text-lg font-mono">Symphony Presentation</h1>
       </header>
