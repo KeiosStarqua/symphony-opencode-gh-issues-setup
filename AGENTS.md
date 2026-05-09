@@ -6,7 +6,7 @@
 
 ## Creating Pull Requests
 
-After editing any code in this repository, you **must** create a Pull Request (PR) instead of directly committing to the main branch.
+After editing any code in this repository, you **must** create a Pull Request (PR) instead of directly committing to the main branch. **Always create a PR after any code change.**
 
 ### PR Requirements
 
