@@ -1,5 +1,9 @@
 # Agent Guidelines
 
+## Commit Author
+
+- Always add TaQuangKhoi as a co-author on all commits
+
 ## Creating Pull Requests
 
 After editing any code in this repository, you **must** create a Pull Request (PR) instead of directly committing to the main branch.
