@@ -1,0 +1,108 @@
+name: symphony-poll
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'  # every 10 minutes
+  workflow_dispatch:         # manual trigger for testing
+
+jobs:
+  poll-and-dispatch:
+    runs-on: ubuntu-latest
+    outputs:
+      issue_numbers: ${{ steps.find-issues.outputs.issue_numbers }}
+    permissions:
+      issues: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find open issues without symphony-claimed label
+        id: find-issues
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { data: issues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'symphony',
+              per_page: 10,
+            });
+
+            // Filter out issues already being handled (have symphony-claimed label)
+            const pendingIssues = issues.filter(issue =>
+              !issue.labels.some(l => l.name === 'symphony-claimed') &&
+              !issue.pull_request
+            );
+
+            console.log(`Found ${pendingIssues.length} pending issues`);
+            core.setOutput('issue_numbers', JSON.stringify(pendingIssues.map(i => i.number)));
+            return pendingIssues.length;
+
+  run-agents:
+    needs: poll-and-dispatch
+    if: needs.poll-and-dispatch.outputs.issue_numbers != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      matrix:
+        issue: ${{ fromJson(needs.poll-and-dispatch.outputs.issue_numbers) }}
+      max-parallel: 5
+    permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
+      issues: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Mark issue as claimed
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: ${{ matrix.issue }},
+              labels: ['symphony-claimed']
+            });
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Run opencode on issue
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: openrouter/minimax/minimax-m2.7
+          issue: ${{ matrix.issue }}
+
+      - name: Remove symphony label when done
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          script: |
+            try {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: ${{ matrix.issue }},
+                name: 'symphony'
+              });
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: ${{ matrix.issue }},
+                name: 'symphony-claimed'
+              });
+            } catch (e) {
+              // labels may already be removed
+            }
