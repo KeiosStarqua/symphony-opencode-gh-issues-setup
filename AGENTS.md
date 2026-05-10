@@ -30,3 +30,140 @@ After editing any code in this repository, you **must** create a Pull Request (P
 3. Push the branch to your fork
 4. Open a Pull Request against the main branch
 5. Wait for review and address any feedback
+
+---
+
+## Symphony Orchestration System
+
+This repository is managed by **Symphony** — an autonomous coding-agent orchestration system that monitors GitHub Issues and spawns isolated agents to implement them. Understanding this system is essential for all agents operating in this environment.
+
+### What Symphony Does
+
+Symphony treats the GitHub Project board as a state machine:
+
+1. **Poll** — Symphony polls the GitHub Project for issues in active states (`Todo`, `In Progress`).
+2. **Claim** — Eligible issues are claimed and given an isolated workspace directory.
+3. **Run** — A coding agent (you) is spawned to implement the issue autonomously.
+4. **Complete** — The agent submits proof of work (PR, CI status) and the issue is reviewed.
+5. **Retry** — If an agent crashes or stalls, Symphony reschedules it automatically with exponential backoff.
+
+Engineers manage work at the issue/PR level; they do **not** supervise individual agent sessions.
+
+### WORKFLOW.md — Repository Contract
+
+The `WORKFLOW.md` file in the project root is the repository-owned configuration contract for Symphony. It is a YAML front-matter file followed by the agent prompt template. See `WORKFLOW.md.example` for a full reference.
+
+Key sections:
+
+```yaml
+tracker:
+  kind: github
+  endpoint: https://api.github.com/graphql  # GitHub Enterprise Server users must set a custom endpoint
+  api_key: $GITHUB_TOKEN          # resolved from env; never commit the raw token value
+                                  # token requires scopes: repo, read:project, write:project
+  project_slug: "owner/project-number"
+  active_states: [Todo, In Progress]
+  terminal_states: [Done, Closed]
+
+polling:
+  interval_ms: 30000              # how often Symphony checks for work
+
+workspace:
+  root: ~/symphony_workspaces     # root dir; each issue gets a sub-dir
+
+hooks:                            # shell scripts run at lifecycle events
+  after_create: ...
+  before_run: ...
+  after_run: ...
+  before_remove: ...
+  timeout_ms: 60000
+
+agent:
+  max_concurrent_agents: 5        # parallel agent cap
+  max_turns: 20
+  max_retry_backoff_ms: 300000    # 5 min max backoff
+
+codex:
+  command: codex app-server
+  approval_policy: AskForApproval
+  turn_timeout_ms: 3600000        # max wall-clock time (ms) for a single agent turn (3 600 000 ms = 1 h)
+  stall_timeout_ms: 300000        # 5 min stall threshold
+```
+
+### Agent Behavior Inside Symphony
+
+When Symphony spawns you, you are running inside an **isolated workspace** assigned to a single GitHub Issue. Follow these rules:
+
+#### Workspace Isolation
+- **Work only within your assigned workspace directory.** Do not read or write files outside it.
+- Treat the workspace as a fresh clone of the repository scoped to your issue.
+- Assume other agents may be running concurrently on other issues.
+
+#### Issue Lifecycle & States
+| State | Meaning |
+|---|---|
+| `Todo` | Queued; eligible for dispatch if no non-terminal blockers exist |
+| `In Progress` | Actively being worked on by an agent |
+| `Done` / `Closed` | Terminal — Symphony will clean up the workspace |
+| `Cancelled` / `Duplicate` | Terminal — agent will be stopped |
+
+Do not manually change issue states; Symphony and the engineering team manage transitions.
+
+#### Retry & Continuation Runs
+- Symphony may re-spawn you if the previous attempt stalled, timed out, or failed.
+- If `attempt > 1`, check workspace history and PR comments to understand what was already done before continuing.
+- Do not redo work that is already committed or submitted.
+
+#### Proof of Work
+When you complete an issue, provide clear proof of work:
+- Open a Pull Request linked to the issue
+- Ensure CI checks pass
+- Write a clear PR description summarising changes, rationale, and test coverage
+- Do not close the issue yourself; Symphony and the review team handle acceptance
+
+#### Hooks
+Symphony runs shell hooks at lifecycle points (`after_create`, `before_run`, `after_run`, `before_remove`). These may set up dependencies, run migrations, or clean up. If a hook script exists in the workspace, assume it has already been executed before your session starts.
+
+### Running Symphony
+
+```bash
+symphony --workflow WORKFLOW.md
+```
+
+Optional overrides:
+
+| Flag | Purpose |
+|---|---|
+| `--poll-interval MS` | Override polling interval |
+| `--max-concurrent N` | Override concurrent agent cap |
+| `--workspace-root PATH` | Override workspace root |
+| `--log-level LEVEL` | Set log verbosity (DEBUG/INFO/WARNING/ERROR) |
+| `--port PORT` | Enable HTTP status server |
+
+### Architecture Overview
+
+```
+GitHub Project Board
+        │  (poll active states)
+        ▼
+   Orchestrator  ◄──── WORKFLOW.md (config + prompt template)
+        │
+        ├── WorkspaceManager  →  ~/symphony_workspaces/<issue-id>/
+        │
+        └── AgentRunner  →  Spawns: you (coding agent)
+                                    ↓
+                             PR + CI (proof of work)
+                                    ↓
+                             Engineering team review
+```
+
+Symphony's source lives in the `symphony/` directory of this repository. Key modules:
+
+| Module | Responsibility |
+|---|---|
+| `orchestrator.py` | Poll loop, dispatch, stall detection, retry scheduling |
+| `agent_runner.py` | Spawn and monitor individual coding agents |
+| `workspace.py` | Create and clean up per-issue workspace directories |
+| `workflow_loader.py` | Parse `WORKFLOW.md` YAML front-matter + prompt template |
+| `config.py` | Typed config with env-var resolution and validation |
+| `tracker/` | GitHub Issues/Projects API integration |
