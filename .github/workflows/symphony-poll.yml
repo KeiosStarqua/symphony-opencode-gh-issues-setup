@@ -42,21 +42,34 @@ jobs:
         uses: actions/github-script@v7
         with:
           script: |
-            const { data: issues } = await github.rest.issues.listForRepo({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              state: 'open',
-              labels: 'symphony',
-              per_page: 10,
-            });
+            const allIssues = [];
+            let page = 1;
+            const perPage = 100;
 
-            // Filter out issues already being handled (have symphony-claimed label)
-            const pendingIssues = issues.filter(issue =>
+            while (true) {
+              const { data: issues } = await github.rest.issues.listForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                state: 'open',
+                labels: 'symphony',
+                per_page: perPage,
+                page: page,
+              });
+
+              allIssues.push(...issues);
+
+              if (issues.length < perPage) {
+                break;
+              }
+              page++;
+            }
+
+            const pendingIssues = allIssues.filter(issue =>
               !issue.labels.some(l => l.name === 'symphony-claimed') &&
               !issue.pull_request
             );
 
-            console.log(`Found ${pendingIssues.length} pending issues`);
+            console.log(`Found ${pendingIssues.length} pending issues across ${page} pages`);
             core.setOutput('issue_numbers', JSON.stringify(pendingIssues.map(i => i.number)));
             return pendingIssues.length;
 
