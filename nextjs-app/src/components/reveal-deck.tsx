@@ -27,9 +27,6 @@ interface RevealWindow extends Window {
 }
 
 function addCSS(href: string) {
-  if (document.querySelector(`link[href^="${CDN}"]`) && href.includes(CDN)) {
-    // Only deduplicate our own CDN links; still allow first-time insertions
-  }
   if (document.querySelector(`link[data-reveal-href="${href}"]`)) return;
   const link = document.createElement("link");
   link.rel = "stylesheet";
@@ -58,6 +55,11 @@ function addScript(src: string): Promise<void> {
 export function RevealDeck({ markdown }: RevealDeckProps) {
   const deckRef = useRef<HTMLDivElement>(null);
   const initializedRef = useRef(false);
+  /**
+   * Processed once from the initial prop. This component does not support
+   * dynamic markdown updates — the parent (a Next.js server page) always
+   * renders the same content for a given session route.
+   */
   const markdownRef = useRef(stripMarpFrontmatter(markdown));
 
   useEffect(() => {
@@ -134,7 +136,12 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
           data-separator-notes="^Note:"
         >
           {/* Content is injected via textContent in useEffect before Reveal.initialize() */}
-          <textarea data-template readOnly defaultValue="" />
+          <textarea
+            data-template
+            readOnly
+            defaultValue=""
+            aria-label="Slide content markdown"
+          />
         </section>
       </div>
     </div>
