@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+
+    <title>CA-Augmented Vibe Coding — Harness Engineering & Multi-Agent Orchestration</title>
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/theme/night.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/monokai.css" />
+
+    <style>
+      :root {
+        --accent: #00d4ff;
+        --accent2: #7c3aed;
+        --bg-card: rgba(255,255,255,0.05);
+      }
+
+      .reveal {
+        font-family: 'Segoe UI', system-ui, sans-serif;
+      }
+
+      /* Title slide */
+      .reveal .title-slide h1 {
+        font-size: 1.8em;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        line-height: 1.2;
+        margin-bottom: 0.3em;
+      }
+      .reveal .title-slide .subtitle {
+        color: #94a3b8;
+        font-size: 0.8em;
+        margin-bottom: 0.6em;
+      }
+      .reveal .title-slide .meta {
+        display: flex;
+        justify-content: center;
+        gap: 2em;
+        font-size: 0.55em;
+        color: #64748b;
+        margin-top: 0.8em;
+      }
+      .reveal .title-slide .meta span {
+        background: var(--bg-card);
+        padding: 0.3em 0.8em;
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,0.1);
+      }
+
+      /* Week headers */
+      .reveal .week-slide h2 {
+        font-size: 1.1em;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        margin-bottom: 0.2em;
+      }
+      .reveal .week-slide h1 {
+        font-size: 1.6em;
+        color: #f1f5f9;
+        margin-bottom: 0.5em;
+      }
+      .reveal .week-slide .sessions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5em;
+        text-align: left;
+        max-width: 700px;
+        margin: 0 auto;
+      }
+      .reveal .week-slide .session-item {
+        background: var(--bg-card);
+        border-left: 3px solid var(--accent2);
+        padding: 0.5em 1em;
+        border-radius: 0 8px 8px 0;
+        font-size: 0.6em;
+        color: #cbd5e1;
+      }
+      .reveal .week-slide .session-item strong {
+        color: #f1f5f9;
+      }
+
+      /* Session slides */
+      .reveal .session-slide h2 {
+        font-size: 0.7em;
+        color: var(--accent);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin-bottom: 0.2em;
+      }
+      .reveal .session-slide h1 {
+        font-size: 1.2em;
+        color: #f1f5f9;
+        margin-bottom: 0.4em;
+      }
+      .reveal .session-slide .objective {
+        font-size: 0.55em;
+        color: #94a3b8;
+        font-style: italic;
+        margin-bottom: 0.6em;
+      }
+      .reveal .session-slide .agenda {
+        text-align: left;
+        max-width: 750px;
+        margin: 0 auto;
+      }
+      .reveal .session-slide .agenda-item {
+        display: flex;
+        gap: 0.8em;
+        align-items: flex-start;
+        margin-bottom: 0.4em;
+        font-size: 0.52em;
+        color: #cbd5e1;
+      }
+      .reveal .session-slide .agenda-item .time {
+        flex-shrink: 0;
+        color: var(--accent);
+        font-weight: 600;
+        min-width: 90px;
+      }
+      .reveal .session-slide .deliverable {
+        margin-top: 0.8em;
+        background: rgba(124,58,237,0.15);
+        border: 1px solid rgba(124,58,237,0.4);
+        border-radius: 8px;
+        padding: 0.5em 1em;
+        font-size: 0.52em;
+        color: #c4b5fd;
+        text-align: left;
+        max-width: 750px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .reveal .session-slide .deliverable strong {
+        color: #7c3aed;
+        display: block;
+        margin-bottom: 0.2em;
+        font-size: 1.05em;
+      }
+      .reveal .session-slide .keys {
+        margin-top: 0.5em;
+        font-size: 0.48em;
+        color: #64748b;
+        text-align: left;
+        max-width: 750px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      .reveal .session-slide .keys strong {
+        color: #94a3b8;
+      }
+
+      /* Quote slides */
+      .reveal .quote-slide blockquote {
+        border: none;
+        font-size: 1.2em;
+        color: #f1f5f9;
+        font-style: italic;
+        background: none;
+        padding: 0;
+        margin: 0;
+        box-shadow: none;
+      }
+      .reveal .quote-slide .source {
+        margin-top: 0.8em;
+        font-size: 0.55em;
+        color: var(--accent);
+      }
+
+      /* Concept grid */
+      .reveal .concept-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.7em;
+        max-width: 800px;
+        margin: 0.5em auto 0;
+      }
+      .reveal .concept-grid .card {
+        background: var(--bg-card);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 10px;
+        padding: 0.7em 1em;
+        text-align: left;
+      }
+      .reveal .concept-grid .card h3 {
+        font-size: 0.6em;
+        color: var(--accent);
+        margin: 0 0 0.3em;
+      }
+      .reveal .concept-grid .card p {
+        font-size: 0.48em;
+        color: #94a3b8;
+        margin: 0;
+        line-height: 1.4;
+      }
+
+      /* Stack badges */
+      .reveal .stack {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0.4em;
+        margin-top: 0.6em;
+      }
+      .reveal .stack .badge {
+        background: rgba(0,212,255,0.1);
+        border: 1px solid rgba(0,212,255,0.3);
+        color: var(--accent);
+        font-size: 0.5em;
+        padding: 0.25em 0.7em;
+        border-radius: 999px;
+        font-weight: 600;
+      }
+
+      /* Architecture diagram */
+      .reveal .arch {
+        font-size: 0.6em;
+        color: #94a3b8;
+        font-family: monospace;
+        background: rgba(0,0,0,0.4);
+        border-radius: 10px;
+        padding: 1em 1.5em;
+        text-align: left;
+        display: inline-block;
+        margin-top: 0.5em;
+      }
+      .reveal .arch .highlight { color: var(--accent); }
+
+      /* Stats */
+      .reveal .stats {
+        display: flex;
+        justify-content: center;
+        gap: 2em;
+        margin-top: 0.8em;
+      }
+      .reveal .stats .stat {
+        text-align: center;
+      }
+      .reveal .stats .stat .number {
+        font-size: 1.8em;
+        font-weight: 700;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .reveal .stats .stat .label {
+        font-size: 0.45em;
+        color: #64748b;
+      }
+
+      /* Layer diagram */
+      .reveal .layers {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3em;
+        max-width: 500px;
+        margin: 0.5em auto;
+      }
+      .reveal .layers .layer {
+        padding: 0.4em 1em;
+        border-radius: 6px;
+        font-size: 0.55em;
+        font-weight: 600;
+        text-align: center;
+      }
+
+      /* Closing slide */
+      .reveal .close-slide h1 {
+        font-size: 2em;
+        background: linear-gradient(135deg, var(--accent), var(--accent2));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .reveal .close-slide p {
+        color: #94a3b8;
+        font-size: 0.65em;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="reveal">
+      <div class="slides">
+
+        <!-- ============================================================
+             TITLE
+        ============================================================ -->
+        <section class="title-slide" data-background-gradient="radial-gradient(ellipse at 20% 50%, rgba(124,58,237,0.15) 0%, transparent 60%), radial-gradient(ellipse at 80% 20%, rgba(0,212,255,0.1) 0%, transparent 60%)">
+          <h1>CA-Augmented Vibe Coding</h1>
+          <p class="subtitle">Harness Engineering &amp; Multi-Agent Orchestration</p>
+          <div class="stack">
+            <span class="badge">OpenCode CLI + Web</span>
+            <span class="badge">Claude Code</span>
+            <span class="badge">Clean Architecture</span>
+            <span class="badge">TypeScript</span>
+            <span class="badge">Biome</span>
+            <span class="badge">Vitest</span>
+            <span class="badge">GitHub Actions</span>
+            <span class="badge">shadcn/ui</span>
+            <span class="badge">Symphony</span>
+          </div>
+          <div class="meta">
+            <span>9 Sessions</span>
+            <span>120 min / session</span>
+            <span>3 Weeks</span>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             PHILOSOPHY
+        ============================================================ -->
+        <section class="quote-slide" data-background-gradient="radial-gradient(ellipse at center, rgba(124,58,237,0.1) 0%, transparent 70%)">
+          <blockquote>
+            "The modern engineer no longer writes code — the engineer designs environments, feedback loops, and control systems that allow agents to do reliable work."
+          </blockquote>
+          <p class="source">— OpenAI Harness Engineering</p>
+        </section>
+
+        <section class="quote-slide">
+          <blockquote style="font-size:1em">"Humans steer. Agents execute."</blockquote>
+          <p class="source">— Course Philosophy</p>
+          <div class="concept-grid" style="margin-top:1em">
+            <div class="card">
+              <h3>What you used to do</h3>
+              <p>Write code line by line, debug manually, review every change, context-switch between tasks.</p>
+            </div>
+            <div class="card">
+              <h3>What you do now</h3>
+              <p>Design environments, specify intent, build feedback loops, manage work at the issue level.</p>
+            </div>
+            <div class="card">
+              <h3>The bottleneck</h3>
+              <p>Not code throughput — it's <strong>human QA capacity</strong> and <strong>context switching</strong>.</p>
+            </div>
+            <div class="card">
+              <h3>The solution</h3>
+              <p>Agent-legible repos + taste invariants + Symphony orchestration = scalable, autonomous delivery.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================
+             WEEK 1
+        ============================================================ -->
+        <section class="week-slide" data-background-gradient="radial-gradient(ellipse at 10% 80%, rgba(0,212,255,0.08) 0%, transparent 60%)">
+          <h2>Week 1</h2>
+          <h1>Foundations</h1>
+          <div class="sessions">
+            <div class="session-item"><strong>Session 1 (Mon)</strong> — Clean Architecture for Multi-Agent Environments</div>
+            <div class="session-item"><strong>Session 2 (Wed)</strong> — Harness Engineering: Designing the Environment for Agents</div>
+            <div class="session-item"><strong>Session 3 (Fri)</strong> — OpenCode CLI &amp; Web: Maximizing Speed</div>
+          </div>
+        </section>
+
+        <!-- Session 1 -->
+        <section class="session-slide">
+          <h2>Session 1 · Mon · Week 1</h2>
+          <h1>Clean Architecture for Multi-Agent Environments</h1>
+          <p class="objective">Experience why unstructured code breaks agent collaboration; build a repo structure that lets agents work in parallel without stepping on each other.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:15</span><span>🔍 <strong>Empathize</strong> — Open a messy AI-generated codebase. Prompt the agent live: <em>"Add a forgot password feature."</em> Let the chaos speak.</span></div>
+            <div class="agenda-item"><span class="time">00:15–00:25</span><span>🎯 <strong>Define</strong> — "The agent failed because ___". Students name the problem; introduce Clean Architecture vocabulary after they've already articulated the need.</span></div>
+            <div class="agenda-item"><span class="time">00:25–00:45</span><span>💡 <strong>Ideate</strong> — Groups design folder structures for 3 parallel agents. Map results onto the 6-layer model.</span></div>
+            <div class="agenda-item"><span class="time">00:45–01:50</span><span>🛠️ <strong>Prototype</strong> — Scaffold <code>types/ config/ repo/ service/ runtime/ ui/</code>. Biome boundary rules. Migrate the messy codebase into layers. Write one structural test.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>🔁 <strong>Reflect</strong> — Side-by-side: original mess vs. CA structure. "What would the agent do differently now?"</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            CA-compliant project skeleton with Biome boundary rules + one structural test
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Dependency Rule · Module Isolation · 6-Layer Stack · Agent-Friendly Boundaries · Design Thinking Arc</div>
+        </section>
+
+        <!-- CA 6-layer diagram -->
+        <section>
+          <h2 style="color:var(--accent);font-size:0.8em;text-transform:uppercase;letter-spacing:0.1em">The 6-Layer Stack</h2>
+          <p style="color:#94a3b8;font-size:0.55em;margin-bottom:0.8em">Each layer only imports from layers below it — agents can't violate this without Biome catching it.</p>
+          <div class="layers">
+            <div class="layer" style="background:rgba(0,212,255,0.15);color:#00d4ff;border:1px solid rgba(0,212,255,0.3)">UI</div>
+            <div class="layer" style="background:rgba(0,212,255,0.10);color:#38bdf8;border:1px solid rgba(56,189,248,0.3)">Runtime</div>
+            <div class="layer" style="background:rgba(124,58,237,0.12);color:#a78bfa;border:1px solid rgba(167,139,250,0.3)">Service</div>
+            <div class="layer" style="background:rgba(124,58,237,0.09);color:#c4b5fd;border:1px solid rgba(196,181,253,0.3)">Repo</div>
+            <div class="layer" style="background:rgba(124,58,237,0.06);color:#ddd6fe;border:1px solid rgba(221,214,254,0.3)">Config</div>
+            <div class="layer" style="background:rgba(255,255,255,0.04);color:#e2e8f0;border:1px solid rgba(255,255,255,0.1)">Types</div>
+          </div>
+          <pre style="font-size:0.45em;margin-top:0.8em;display:inline-block;background:rgba(0,0,0,0.4);padding:0.8em 1.2em;border-radius:8px;color:#94a3b8">// Biome rule catches this immediately:
+// ui/LoginPage.tsx imports from repo/userRepo.ts  ❌
+// ui/LoginPage.tsx imports from service/authService.ts  ✅</pre>
+        </section>
+
+        <!-- Session 2 -->
+        <section class="session-slide">
+          <h2>Session 2 · Wed · Week 1</h2>
+          <h1>Harness Engineering — Designing the Environment for Agents</h1>
+          <p class="objective">Shift mental model from "code writer" to "environment designer"; build an agent-legible repo.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — Agent = Model + Harness. OpenAI: 0 manually-written code, 1M lines in 5 months with 3 engineers. <em>"What agents can't see doesn't exist."</em></span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — <code>AGENTS.md</code> as a table of contents (~100 lines). <code>docs/</code> structure: design-docs, exec-plans/active, exec-plans/completed, references/llms.txt. Progressive disclosure pattern.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Build the full <code>docs/</code> structure. Write lean AGENTS.md with pointers. Test: can a new agent onboard in under 5 minutes?</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>✅ <strong>Wrap-up</strong> — Checklist: is everything in Slack/Notion now encoded in the repo?</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            AGENTS.md (~100 lines) + docs/ structure with indexed knowledge base
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Agent Legibility · Progressive Disclosure · Repository as System of Record · Harness Engineering</div>
+        </section>
+
+        <!-- Harness concept -->
+        <section>
+          <h2 style="color:var(--accent);font-size:0.8em;text-transform:uppercase;letter-spacing:0.1em">Agent = Model + Harness</h2>
+          <div class="concept-grid" style="margin-top:0.8em">
+            <div class="card">
+              <h3>🧠 Model</h3>
+              <p>Provides intelligence, reasoning, and code generation. This is the part you can't control directly.</p>
+            </div>
+            <div class="card">
+              <h3>🔧 Harness</h3>
+              <p>Provides hands (tools), eyes (observability), memory (docs), and safety boundaries (linters, tests).</p>
+            </div>
+            <div class="card">
+              <h3>Feedforward Controls</h3>
+              <p>Steer agent <em>before</em> it acts: rules, AGENTS.md, architecture docs, design patterns.</p>
+            </div>
+            <div class="card">
+              <h3>Feedback Controls</h3>
+              <p>Observe <em>after</em> the agent acts, help it self-correct: tests, linters, CI, code review.</p>
+            </div>
+          </div>
+          <p style="font-size:0.48em;color:#64748b;margin-top:0.8em">When an agent fails → ask "what capability is missing?" — not "try harder".</p>
+        </section>
+
+        <!-- Session 3 -->
+        <section class="session-slide">
+          <h2>Session 3 · Fri · Week 1</h2>
+          <h1>OpenCode CLI &amp; Web — Maximizing Speed</h1>
+          <p class="objective">Master OpenCode CLI and web UI for fast, context-aware agent sessions.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — OpenCode ecosystem: CLI vs Web UI, when to use each. App-server protocol (JSON-RPC over stdio). Multi-session parallel management.</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — OpenCode CLI setup. <code>@mention</code> strategy for context injection. Session persistence and multi-turn memory. Web UI: real-time session monitoring, parallel session management.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Use OpenCode to scaffold the CA project from Session 1. Inject AGENTS.md + docs/ as context. Run a parallel session. Test enforcement with intentionally bad prompts.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>⚠️ <strong>Wrap-up</strong> — Anti-patterns when using OpenCode. Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            CA project scaffolded by OpenCode with harness active; parallel session logs documented
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> OpenCode CLI · Context Injection · App-Server Protocol · Parallel Sessions</div>
+        </section>
+
+        <!-- ============================================================
+             WEEK 2
+        ============================================================ -->
+        <section class="week-slide" data-background-gradient="radial-gradient(ellipse at 90% 20%, rgba(124,58,237,0.12) 0%, transparent 60%)">
+          <h2>Week 2</h2>
+          <h1>Harness Engineering Deep Dive</h1>
+          <div class="sessions">
+            <div class="session-item"><strong>Session 4 (Mon)</strong> — Taste Invariants: Quality Gates Agents Cannot Bypass</div>
+            <div class="session-item"><strong>Session 5 (Wed)</strong> — Application Legibility: Observability as Agent Context</div>
+            <div class="session-item"><strong>Session 6 (Fri)</strong> — Garbage Collection &amp; Drift Prevention</div>
+          </div>
+        </section>
+
+        <!-- Session 4 -->
+        <section class="session-slide">
+          <h2>Session 4 · Mon · Week 2</h2>
+          <h1>Taste Invariants — Quality Gates Agents Cannot Bypass</h1>
+          <p class="objective">Build deterministic quality gates that encode team standards — and teach agents to self-correct.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — Taste Invariants: a small opinionated rule set encoding team standards. Linter error messages as <em>"positive prompt injection"</em> — remediation instructions baked into error text.</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — Custom Biome rules for CA boundaries. tsconfig strict mode. Vitest coverage thresholds. CI pipeline: linter failure = PR blocked. Agent self-correcting from a linter hint.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Implement 5 taste invariants: no cross-layer imports · parse-don't-validate · no <code>any</code> type · structured logging only · naming conventions. Each error includes an agent-readable remediation hint.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>💬 <strong>Wrap-up</strong> — "Enforce invariants, not implementations." Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            Custom Biome rules + Vitest structural tests + CI pipeline with taste invariant enforcement
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Taste Invariants · Positive Prompt Injection · Custom Linters · Parse-Don't-Validate</div>
+        </section>
+
+        <!-- Taste invariants detail -->
+        <section>
+          <h2 style="color:var(--accent);font-size:0.8em;text-transform:uppercase;letter-spacing:0.1em">The 5 Taste Invariants</h2>
+          <div class="concept-grid" style="margin-top:0.8em">
+            <div class="card">
+              <h3>1. No Cross-Layer Imports</h3>
+              <p>UI cannot import from Repo. Service cannot import from Runtime. Biome enforces at save time.</p>
+            </div>
+            <div class="card">
+              <h3>2. Parse-Don't-Validate</h3>
+              <p>External data is parsed and typed at the boundary, never probed with <code>if (data.field)</code> deeper in the stack.</p>
+            </div>
+            <div class="card">
+              <h3>3. No <code>any</code> Type</h3>
+              <p>TypeScript strict mode + custom Biome rule. Agents must provide explicit types or the PR is blocked.</p>
+            </div>
+            <div class="card">
+              <h3>4. Structured Logging</h3>
+              <p>Only OpenTelemetry-compatible structured logs allowed. <code>console.log</code> triggers a lint error with a remediation hint.</p>
+            </div>
+          </div>
+          <div class="card" style="margin-top:0.5em;background:var(--bg-card);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:0.6em 1em;font-size:0.52em;color:#94a3b8;max-width:800px;margin-left:auto;margin-right:auto">
+            <strong style="color:var(--accent)">5. Naming Conventions</strong> — Files, functions, and variables follow a consistent pattern the agent can learn from the repo itself. Deviations are flagged automatically.
+          </div>
+        </section>
+
+        <!-- Session 5 -->
+        <section class="session-slide">
+          <h2>Session 5 · Wed · Week 2</h2>
+          <h1>Application Legibility — Observability as Agent Context</h1>
+          <p class="objective">Give agents "eyes" into the running app so they can self-validate and self-fix.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — The real bottleneck is human QA capacity, not code throughput. Agents need runtime context: structured logs, metrics, screenshot diffs. This enables "agent runs 6 hours while humans sleep."</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — App bootable per git worktree (isolated dev instance per task). Structured logging with OpenTelemetry. MCP tools that expose app state to OpenCode. Live: <em>"ensure service startup &lt; 800ms"</em> — agent reads logs, diagnoses, fixes, verifies.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Set up git worktree isolation. Add structured logging. Write one MCP skill exposing logs to OpenCode. Test: agent self-diagnoses and fixes a seeded performance issue.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>❓ <strong>Wrap-up</strong> — When is human QA still needed? Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            App with per-worktree isolation, structured observability, and MCP tool for agent self-validation
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Application Legibility · Git Worktree Isolation · MCP Skills · Observability as Agent Context</div>
+        </section>
+
+        <!-- Session 6 -->
+        <section class="session-slide">
+          <h2>Session 6 · Fri · Week 2</h2>
+          <h1>Garbage Collection &amp; Drift Prevention</h1>
+          <p class="objective">Implement automated systems to fight AI slop and prevent architectural drift from compounding.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — Agents replicate existing patterns — including bad ones. OpenAI spent every Friday (20% of the week) cleaning up "AI slop" — that didn't scale. Treat technical debt like a high-interest loan: pay it down continuously.</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — Golden Principles. <code>doc-gardening</code> agent: daily scheduled scan → opens targeted fix-up PRs automatically. Quality grades tracked per domain/layer.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — GitHub Actions cron job: dead code scan, duplicate detection, complexity analysis, doc freshness check. Agent creates targeted refactoring PRs. Configure auto-merge for trivial cleanup PRs.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>💬 <strong>Wrap-up</strong> — "Corrections are cheap. Waiting is expensive." Merge philosophy at high throughput. Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            Automated garbage collection — scheduled scans + auto-remediation PRs + quality grade tracking
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Golden Principles · Doc-Gardening Agent · Quality Grades · Automated Drift Detection</div>
+        </section>
+
+        <!-- ============================================================
+             WEEK 3
+        ============================================================ -->
+        <section class="week-slide" data-background-gradient="radial-gradient(ellipse at 50% 100%, rgba(0,212,255,0.08) 0%, transparent 60%)">
+          <h2>Week 3</h2>
+          <h1>Symphony, UI &amp; Capstone</h1>
+          <div class="sessions">
+            <div class="session-item"><strong>Session 7 (Mon)</strong> — Symphony: Multi-Agent Orchestration at Scale</div>
+            <div class="session-item"><strong>Session 8 (Wed)</strong> — shadcn/ui: Beautiful UI Without the AI Feeling</div>
+            <div class="session-item"><strong>Session 9 (Fri)</strong> — Capstone: Ship a Real Feature End-to-End</div>
+          </div>
+        </section>
+
+        <!-- Session 7 -->
+        <section class="session-slide">
+          <h2>Session 7 · Mon · Week 3</h2>
+          <h1>Symphony — Multi-Agent Orchestration at Scale</h1>
+          <p class="objective">Implement Symphony-style orchestration: issue tracker as control plane, objectives-based agents, self-healing pipelines.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — Context switching is the real bottleneck (3–5 sessions = human limit). Symphony inverts the model: agents pull from the issue tracker instead of being supervised. Result: <strong>+500% landed PRs in 3 weeks</strong>. "Assign objectives, not transitions."</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — GitHub Issues as control plane. <code>WORKFLOW.md</code> — repo-owned policy file. Key fields: active_states, terminal_states, max_concurrent_agents, hooks, DAG task dependencies. Proof of Work: CI green + PR review packet.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Implement a Symphony-style runner with GitHub Actions. Write WORKFLOW.md. Spawn OpenCode agents per issue. Test with 3 parallel issues. Simulate a CI failure → agent self-heals (rebases, retries, resolves conflict).</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>💬 <strong>Wrap-up</strong> — When interactive vs Symphony. Symphony handles bulk routine work; interactive handles ambiguous/judgment tasks. Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            Working Symphony setup with GitHub Issues + WORKFLOW.md + 3 parallel agent runs demonstrated
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Issue Tracker as Control Plane · WORKFLOW.md · Proof of Work · Parallel Agent Orchestration · Self-Healing Pipelines</div>
+        </section>
+
+        <!-- Symphony architecture -->
+        <section>
+          <h2 style="color:var(--accent);font-size:0.8em;text-transform:uppercase;letter-spacing:0.1em">Symphony Architecture</h2>
+          <div class="arch">
+<span class="highlight">GitHub Issues/Projects Board</span><br/>
+        │  (poll active states)<br/>
+        ▼<br/>
+   <span class="highlight">Orchestrator</span>  ◄──── WORKFLOW.md (config + prompt template)<br/>
+        │<br/>
+        ├── <span class="highlight">WorkspaceManager</span>  →  ~/workspaces/&lt;issue-id&gt;/<br/>
+        │<br/>
+        └── <span class="highlight">AgentRunner</span>  →  Spawns: OpenCode agent<br/>
+                                    ↓<br/>
+                             PR + CI  (proof of work)<br/>
+                                    ↓<br/>
+                             Engineering team review
+          </div>
+          <div class="stats" style="margin-top:1em">
+            <div class="stat">
+              <div class="number">6×</div>
+              <div class="label">merged PRs<br/>in 3 weeks</div>
+            </div>
+            <div class="stat">
+              <div class="number">22K+</div>
+              <div class="label">GitHub stars<br/>(community)</div>
+            </div>
+            <div class="stat">
+              <div class="number">1M+</div>
+              <div class="label">lines of code<br/>in 5 months</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Session 8 -->
+        <section class="session-slide">
+          <h2>Session 8 · Wed · Week 3</h2>
+          <h1>shadcn/ui — Beautiful UI Without the AI Feeling</h1>
+          <p class="objective">Use shadcn/ui and its theming system to build professional, consistent interfaces that don't look AI-generated.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:20</span><span>📖 <strong>Theory</strong> — Why AI-generated UI looks generic: default Tailwind palettes, no design tokens, inconsistent spacing. shadcn/ui's approach: copy-paste components + design token system + Radix primitives for accessibility.</span></div>
+            <div class="agenda-item"><span class="time">00:20–00:50</span><span>🎬 <strong>Demo</strong> — shadcn/ui init in the CA project. Custom theme via CSS variables. Component composition patterns. Giving agents a component library as context → consistent output every time.</span></div>
+            <div class="agenda-item"><span class="time">00:50–01:50</span><span>🛠️ <strong>Lab</strong> — Build a feature page end-to-end. Agents scaffold UI components using shadcn/ui primitives. Apply a custom theme. Compare "before theme" vs "after theme" screenshots.</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>🎨 <strong>Wrap-up</strong> — Design token conventions that agents can follow consistently. Q&amp;A.</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            Feature page built with shadcn/ui and a custom theme — consistent, professional, accessible
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Design Tokens · Component Composition · Radix Primitives · Agent-Consistent UI · Theme System</div>
+        </section>
+
+        <!-- Session 9 -->
+        <section class="session-slide">
+          <h2>Session 9 · Fri · Week 3</h2>
+          <h1>Capstone — Ship a Real Feature End-to-End</h1>
+          <p class="objective">Put everything together: CA structure + harness + Symphony orchestration + shadcn/ui. Ship a real feature with agents doing the implementation.</p>
+          <div class="agenda">
+            <div class="agenda-item"><span class="time">00:00–00:15</span><span>🎯 <strong>Brief</strong> — Each student/team picks a feature from the backlog. Requirements are already specified as GitHub Issues with acceptance criteria.</span></div>
+            <div class="agenda-item"><span class="time">00:15–01:30</span><span>🚀 <strong>Ship</strong> — Symphony picks up the issues. Agents implement features in parallel. Students monitor via the Web UI. Intervene only when Symphony escalates (ambiguity, conflict). CI must be green before demo.</span></div>
+            <div class="agenda-item"><span class="time">01:30–01:50</span><span>🎤 <strong>Demo Day</strong> — Each team demos their feature. What did the agent do well? Where did it need steering? What invariant saved you?</span></div>
+            <div class="agenda-item"><span class="time">01:50–02:00</span><span>🏁 <strong>Retrospective</strong> — What changed in how you think about software development? Where will you apply this next?</span></div>
+          </div>
+          <div class="deliverable">
+            <strong>📦 Deliverable</strong>
+            Merged PR with green CI — a real feature, shipped by agents, reviewed by humans
+          </div>
+          <div class="keys"><strong>🔑 Key Concepts:</strong> Full-Stack Orchestration · Proof of Work · Human-in-the-Loop Review · Production-Ready Delivery</div>
+        </section>
+
+        <!-- ============================================================
+             SUMMARY
+        ============================================================ -->
+        <section>
+          <h2 style="color:var(--accent);font-size:0.8em;text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.6em">What You'll Walk Away With</h2>
+          <div class="concept-grid">
+            <div class="card">
+              <h3>🏛️ Clean Architecture</h3>
+              <p>A 6-layer structure that lets multiple agents work in parallel without breaking each other's changes.</p>
+            </div>
+            <div class="card">
+              <h3>🔧 Harness Engineering</h3>
+              <p>An agent-legible repo with AGENTS.md, docs/, taste invariants, and observability that makes agents self-correcting.</p>
+            </div>
+            <div class="card">
+              <h3>⚡ OpenCode Mastery</h3>
+              <p>CLI + Web UI workflows, context injection strategies, and parallel session management for maximum throughput.</p>
+            </div>
+            <div class="card">
+              <h3>🎵 Symphony Orchestration</h3>
+              <p>GitHub Issues as a control plane with autonomous agents handling bulk work while you manage at the issue level.</p>
+            </div>
+            <div class="card">
+              <h3>🤖 Automated Quality</h3>
+              <p>Taste invariants + garbage collection + drift detection that keep the codebase clean without human intervention.</p>
+            </div>
+            <div class="card">
+              <h3>🎨 Beautiful UI</h3>
+              <p>shadcn/ui + design tokens that give agents a consistent visual language — no more generic AI-feeling interfaces.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- CLOSING -->
+        <section class="close-slide" data-background-gradient="radial-gradient(ellipse at 30% 70%, rgba(124,58,237,0.15) 0%, transparent 60%), radial-gradient(ellipse at 70% 30%, rgba(0,212,255,0.1) 0%, transparent 60%)">
+          <h1>Ready to Steer?</h1>
+          <p>Agents execute. You design the environment.</p>
+          <div class="stack" style="margin-top:1em">
+            <span class="badge">Clean Architecture</span>
+            <span class="badge">Harness Engineering</span>
+            <span class="badge">Symphony</span>
+            <span class="badge">OpenCode</span>
+            <span class="badge">shadcn/ui</span>
+          </div>
+          <p style="margin-top:1.5em;font-size:0.5em;color:#475569">
+            Built with <a href="https://revealjs.com" style="color:var(--accent);text-decoration:none">Reveal.js</a>
+          </p>
+        </section>
+
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/notes/notes.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/plugin/highlight/highlight.js"></script>
+    <script>
+      Reveal.initialize({
+        hash: true,
+        slideNumber: 'c/t',
+        transition: 'slide',
+        transitionSpeed: 'fast',
+        backgroundTransition: 'fade',
+        controls: true,
+        progress: true,
+        center: true,
+        plugins: [RevealNotes, RevealHighlight],
+      });
+    </script>
+  </body>
+</html>
