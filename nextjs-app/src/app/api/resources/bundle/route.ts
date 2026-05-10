@@ -28,7 +28,12 @@ function isSafePath(targetPath: string, allowedRoot: string): boolean {
 
 // Reject entry names that contain traversal sequences before resolving
 function isSafeEntryName(name: string): boolean {
-  return name !== ".." && !name.includes("/") && !name.includes("\\");
+  return (
+    name !== ".." &&
+    !name.startsWith(".") &&
+    !name.includes("/") &&
+    !name.includes("\\")
+  );
 }
 
 function addDirectoryToZip(
