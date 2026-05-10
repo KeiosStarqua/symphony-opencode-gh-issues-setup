@@ -1,0 +1,74 @@
+name: issue-generator
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'  # every 6 hours
+  workflow_dispatch:        # manual trigger for testing
+
+jobs:
+  generate-issues:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Run opencode to analyze and generate issues
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: openrouter/minimax/minimax-m2.7
+          prompt: |
+            You are an autonomous issue generator for this repository. Your job is to analyze
+            the codebase and create meaningful, actionable GitHub issues for improvements.
+
+            ## Repository context
+            This repo has two main parts:
+            1. `nextjs-app/` — A course presentation web app with 9 sessions on multi-agent
+               orchestration (Clean Architecture, Harness Engineering, OpenCode, Symphony, shadcn/ui).
+               It renders slides via Marp, has session pages, concepts index, and resource links.
+            2. `symphony/` — A Python orchestration engine that polls GitHub Issues and spawns
+               coding agents (OpenCode) to implement them autonomously via GitHub Actions.
+            3. `.github/workflows/` — Three workflows: symphony-issue.yml (label-triggered),
+               symphony-poll.yml (scheduled poll), opencode.yml (/oc comment trigger).
+
+            ## Your task
+            1. First check existing open issues to avoid duplicates:
+               gh issue list --state open --limit 50 --json number,title
+
+            2. Analyze the codebase for gaps. Look specifically at:
+               - nextjs-app/src/ for missing features, broken UX, missing error handling
+               - symphony/ Python modules for bugs, missing tests, incomplete features
+               - .github/workflows/ for reliability gaps, missing edge cases
+               - Course content in nextjs-app/src/content/slides/ for completeness
+               - nextjs-app/src/app/api/ routes for robustness
+
+            3. Create 3-5 issues that are:
+               - Specific and actionable (an agent can implement without asking questions)
+               - Scoped to a single concern (not "improve everything")
+               - Not duplicating any existing open issue
+
+            For each issue run:
+              gh issue create \
+                --title "<concise title>" \
+                --body "<detailed description with acceptance criteria>" \
+                --label "symphony"
+
+            ## Good issue examples for this codebase
+            - "Add error boundary to session slide page when Marp render fails"
+            - "symphony: add unit tests for orchestrator retry logic"
+            - "Add loading skeleton to sessions list page"
+            - "symphony-poll: fetch full issue body in prompt, not just number"
+            - "Add 404 page for unknown session slugs"
+
+            Focus on quality over quantity. 3 great issues beat 10 vague ones.
