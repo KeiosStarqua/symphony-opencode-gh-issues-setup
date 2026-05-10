@@ -29,7 +29,7 @@ export async function GET(
   try {
     content = fs.readFileSync(slidePath);
   } catch {
-    return new NextResponse("Slide file not found", { status: 404 });
+    return new NextResponse(`Slide file not found for session: ${slug}`, { status: 404 });
   }
 
   return new NextResponse(new Uint8Array(content), {

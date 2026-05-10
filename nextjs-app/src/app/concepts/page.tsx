@@ -1,18 +1,12 @@
 import Link from "next/link";
 import { getAllConcepts } from "@/lib/course";
+import { truncate } from "@/lib/utils";
 
 export const metadata = {
   title: "Concepts — Symphony",
   description:
     "Browse all key concepts covered in the CA-Augmented Vibe Coding course, from Clean Architecture and Harness Engineering to Multi-Agent Orchestration.",
 };
-
-function truncate(text: string, max: number): string {
-  if (text.length <= max) return text;
-  const truncated = text.slice(0, max);
-  const lastSpace = truncated.lastIndexOf(" ");
-  return (lastSpace > 0 ? truncated.slice(0, lastSpace) : truncated) + "…";
-}
 
 export default function ConceptsPage() {
   const concepts = getAllConcepts();

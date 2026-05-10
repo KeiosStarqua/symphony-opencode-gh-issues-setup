@@ -11,8 +11,24 @@ const REPO_ROOT = path.resolve(process.cwd(), "..");
 const COURSE_BOOK_DIR = path.resolve(REPO_ROOT, "course-book");
 const SLIDES_DIR = path.resolve(process.cwd(), "src", "content", "slides");
 
+function realPathOrNull(p: string): string | null {
+  try {
+    return fs.realpathSync(p);
+  } catch {
+    return null;
+  }
+}
+
 function isSafePath(targetPath: string, allowedRoot: string): boolean {
-  return targetPath.startsWith(allowedRoot + path.sep) || targetPath === allowedRoot;
+  const resolved = realPathOrNull(targetPath);
+  if (!resolved) return false;
+  const rootResolved = realPathOrNull(allowedRoot) ?? allowedRoot;
+  return resolved.startsWith(rootResolved + path.sep) || resolved === rootResolved;
+}
+
+// Reject entry names that contain traversal sequences before resolving
+function isSafeEntryName(name: string): boolean {
+  return name !== ".." && !name.includes("/") && !name.includes("\\");
 }
 
 function addDirectoryToZip(
@@ -24,6 +40,7 @@ function addDirectoryToZip(
   if (!fs.existsSync(dirPath)) return;
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
+    if (!isSafeEntryName(entry.name)) continue;
     const fullPath = path.resolve(dirPath, entry.name);
     if (!isSafePath(fullPath, allowedRoot)) continue;
     const zipPath = `${zipPrefix}/${entry.name}`;
