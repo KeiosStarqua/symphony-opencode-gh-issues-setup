@@ -1,0 +1,133 @@
+name: auto-review
+
+on:
+  issues:
+    types: [opened]
+  pull_request:
+    types: [opened, ready_for_review]
+
+jobs:
+  review-issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Review issue with opencode
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: openrouter/minimax/minimax-m2.7
+          prompt: |
+            Review GitHub Issue #${{ github.event.issue.number }}.
+
+            Title: ${{ github.event.issue.title }}
+            Body:
+            ${{ github.event.issue.body }}
+
+            ## Your task
+            Post a review comment on the issue using:
+              gh issue comment ${{ github.event.issue.number }} --body "<your review>"
+
+            Your review must cover:
+
+            **1. Clarity** — Is the issue title and description clear enough for an agent to
+            implement without asking questions? If not, list what is missing.
+
+            **2. Scope** — Is this a single, well-scoped task? Or does it need to be split
+            into smaller issues? If it should be split, suggest the sub-issues.
+
+            **3. Acceptance criteria** — Does the issue have clear acceptance criteria?
+            If not, suggest concrete criteria that an agent can verify.
+
+            **4. Feasibility** — Given the codebase (nextjs-app/ and symphony/), is this
+            implementable? Are there blockers or dependencies on other issues?
+
+            **5. Verdict** — End with one of:
+            - ✅ Ready for implementation
+            - ⚠️ Needs clarification before implementation (list what)
+            - 🔗 Blocked by: #<issue number> (if dependent)
+
+            Be concise. Use bullet points. No fluff.
+
+  review-pr:
+    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      issues: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - name: Review PR with opencode
+        uses: anomalyco/opencode/github@latest
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          model: openrouter/minimax/minimax-m2.7
+          prompt: |
+            Review Pull Request #${{ github.event.pull_request.number }}.
+
+            Title: ${{ github.event.pull_request.title }}
+            Description:
+            ${{ github.event.pull_request.body }}
+
+            ## Your task
+            1. First, get the diff:
+               gh pr diff ${{ github.event.pull_request.number }}
+
+            2. Check what issue this PR closes (if any) by looking at the PR description
+               for "Closes #N" or "Fixes #N" patterns.
+
+            3. Post a review comment using:
+               gh pr review ${{ github.event.pull_request.number }} --comment --body "<your review>"
+
+            Your review must cover:
+
+            **1. Correctness** — Does the code correctly implement what the PR description says?
+            Call out any logic errors, edge cases not handled, or missing pieces.
+
+            **2. Code quality** — Flag any:
+            - Hardcoded values that should be config/constants
+            - Missing error handling (especially in API routes and async functions)
+            - TypeScript type issues or use of `any`
+            - Unused imports or dead code
+
+            **3. Tests** — Are there tests for the new functionality? If not, is it testable?
+            Suggest specific test cases that should exist.
+
+            **4. Security** — Any obvious issues: exposed secrets, unvalidated inputs,
+            open redirects, or missing auth checks?
+
+            **5. Does it close the linked issue?** — If there's a linked issue, verify
+            the implementation actually satisfies the acceptance criteria.
+
+            **6. Verdict** — End with one of:
+            - ✅ Approved — looks good, ready to merge
+            - 🔧 Needs changes — list the required changes (blocking)
+            - 💡 Suggestions only — approve with optional improvement ideas
+
+            Be direct. Focus on substance, not style nitpicks.
