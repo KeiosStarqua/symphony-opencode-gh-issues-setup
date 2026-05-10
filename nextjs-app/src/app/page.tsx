@@ -73,18 +73,11 @@ export default function Home() {
 
         <Separator className="my-8 w-full max-w-2xl" />
 
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <Button asChild variant="default" size="lg">
-            <Link href="/sessions">
+<div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
+            <Button variant="default" size="lg" render={<Link href="/sessions" />}>
               Explore the Course →
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            </Button>
+            <Button variant="outline" size="lg" render={<a href="https://github.com" target="_blank" rel="noopener noreferrer" />}>
               <Image
                 className="dark:invert"
                 src="/globe.svg"
@@ -93,18 +86,11 @@ export default function Home() {
                 height={16}
               />
               View on GitHub
-            </a>
-          </Button>
-          <Button asChild variant="outline" size="lg">
-            <a
-              href="https://openai.com/index/harness-engineering/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
+            </Button>
+            <Button variant="outline" size="lg" render={<a href="https://openai.com/index/harness-engineering/" target="_blank" rel="noopener noreferrer" />}>
               Learn More
-            </a>
-          </Button>
-        </div>
+            </Button>
+          </div>
       </main>
     </div>
   );
