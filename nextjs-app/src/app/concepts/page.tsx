@@ -7,6 +7,13 @@ export const metadata = {
     "Browse all key concepts covered in the CA-Augmented Vibe Coding course, from Clean Architecture and Harness Engineering to Multi-Agent Orchestration.",
 };
 
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const truncated = text.slice(0, max);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return (lastSpace > 0 ? truncated.slice(0, lastSpace) : truncated) + "…";
+}
+
 export default function ConceptsPage() {
   const concepts = getAllConcepts();
 
@@ -67,9 +74,7 @@ export default function ConceptsPage() {
                     <span className="text-zinc-400 dark:text-zinc-500">
                       S{session.number}
                     </span>{" "}
-                    {session.title.length > 30
-                      ? session.title.slice(0, 30) + "…"
-                      : session.title}
+                    {truncate(session.title, 30)}
                   </Link>
                 ))}
               </div>

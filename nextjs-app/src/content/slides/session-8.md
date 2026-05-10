@@ -119,7 +119,7 @@ All components stay in the **Interface layer**.
 
 | Use defaults | Customize |
 |-------------|-----------|
-| Buttons, inputs, dialogs | Brand colour palette |
+| Buttons, inputs, dialogs | Brand color palette |
 | Layout primitives | Typography scale |
 | Alert / Toast patterns | Logo + icon set |
 

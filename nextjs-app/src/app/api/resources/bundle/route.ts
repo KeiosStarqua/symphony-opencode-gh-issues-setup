@@ -6,18 +6,29 @@ import { sessions } from "@/lib/course";
 
 export const dynamic = "force-dynamic";
 
+// Resolve the course-book directory once at module load and validate it
+const REPO_ROOT = path.resolve(process.cwd(), "..");
+const COURSE_BOOK_DIR = path.resolve(REPO_ROOT, "course-book");
+const SLIDES_DIR = path.resolve(process.cwd(), "src", "content", "slides");
+
+function isSafePath(targetPath: string, allowedRoot: string): boolean {
+  return targetPath.startsWith(allowedRoot + path.sep) || targetPath === allowedRoot;
+}
+
 function addDirectoryToZip(
   zip: JSZip,
   dirPath: string,
-  zipPrefix: string
+  zipPrefix: string,
+  allowedRoot: string
 ): void {
   if (!fs.existsSync(dirPath)) return;
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
-    const fullPath = path.join(dirPath, entry.name);
+    const fullPath = path.resolve(dirPath, entry.name);
+    if (!isSafePath(fullPath, allowedRoot)) continue;
     const zipPath = `${zipPrefix}/${entry.name}`;
     if (entry.isDirectory()) {
-      addDirectoryToZip(zip, fullPath, zipPath);
+      addDirectoryToZip(zip, fullPath, zipPath, allowedRoot);
     } else {
       const content = fs.readFileSync(fullPath);
       zip.file(zipPath, content);
@@ -29,18 +40,17 @@ export async function GET() {
   const zip = new JSZip();
 
   // Add all Marp slide decks
-  const slidesDir = path.join(process.cwd(), "src", "content", "slides");
   for (const session of sessions) {
-    const slidePath = path.join(slidesDir, `session-${session.number}.md`);
+    const slidePath = path.resolve(SLIDES_DIR, `session-${session.number}.md`);
+    if (!isSafePath(slidePath, SLIDES_DIR)) continue;
     if (fs.existsSync(slidePath)) {
       const content = fs.readFileSync(slidePath);
       zip.file(`slides/${session.slug}.md`, content);
     }
   }
 
-  // Add the course-book directory (one level up from nextjs-app)
-  const courseBookDir = path.join(process.cwd(), "..", "course-book");
-  addDirectoryToZip(zip, courseBookDir, "course-book");
+  // Add the course-book directory
+  addDirectoryToZip(zip, COURSE_BOOK_DIR, "course-book", COURSE_BOOK_DIR);
 
   const zipBuffer = await zip.generateAsync({
     type: "nodebuffer",

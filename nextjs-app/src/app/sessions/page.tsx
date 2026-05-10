@@ -7,6 +7,13 @@ export const metadata = {
     "Explore all 9 sessions of the CA-Augmented Vibe Coding course: Clean Architecture, Harness Engineering, OpenCode, Taste Invariants, Observability, Garbage Collection, Symphony, shadcn/ui, and Capstone.",
 };
 
+function truncate(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const truncated = text.slice(0, max);
+  const lastSpace = truncated.lastIndexOf(" ");
+  return (lastSpace > 0 ? truncated.slice(0, lastSpace) : truncated) + "…";
+}
+
 const weekNumbers = [1, 2, 3] as const;
 
 export default function SessionsPage() {
@@ -63,7 +70,7 @@ export default function SessionsPage() {
                         {session.title}
                       </h3>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                        {session.summary.slice(0, 100)}…
+                        {truncate(session.summary, 100)}
                       </p>
                       <div className="flex flex-wrap gap-1.5 mt-auto pt-2">
                         {session.concepts.slice(0, 2).map((concept) => (

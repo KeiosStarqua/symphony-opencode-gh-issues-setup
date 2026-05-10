@@ -61,7 +61,7 @@ user/           |  B    | 3 warnings
 notifications/  |  C    | 7 issues (stale docs, complexity)
 ```
 
-Agents use grades to **prioritise** what to clean next.
+Agents use grades to **prioritize** what to clean next.
 
 ---
 
