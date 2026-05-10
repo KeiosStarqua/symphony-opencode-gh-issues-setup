@@ -3,7 +3,7 @@ import Link from "next/link";
 import fs from "fs";
 import path from "path";
 import { sessions, getSessionBySlug } from "@/lib/course";
-import { MarpDeck } from "@/components/marp-deck";
+import { RevealDeck } from "@/components/reveal-deck";
 
 export function generateStaticParams() {
   return sessions.map((s) => ({ slug: s.slug }));
@@ -48,8 +48,8 @@ export default async function SlidesPage({
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col">
-      <header className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between">
+    <div className="h-screen bg-zinc-950 flex flex-col overflow-hidden">
+      <header className="px-4 py-3 border-b border-zinc-800 flex items-center justify-between shrink-0">
         <Link
           href={`/sessions/${slug}`}
           className="text-xs text-zinc-400 hover:text-zinc-50 transition-colors font-mono"
@@ -67,8 +67,8 @@ export default async function SlidesPage({
           ↓ Download .md
         </a>
       </header>
-      <main className="flex-1 flex items-center justify-center p-8 overflow-auto">
-        <MarpDeck markdown={markdown} />
+      <main className="flex-1 overflow-hidden">
+        <RevealDeck markdown={markdown} />
       </main>
     </div>
   );
