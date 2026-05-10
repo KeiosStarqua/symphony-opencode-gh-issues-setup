@@ -94,6 +94,16 @@ codex:
 
 When Symphony spawns you, you are running inside an **isolated workspace** assigned to a single GitHub Issue. Follow these rules:
 
+#### Context Gathering — Read GitHub Issues First
+Before writing any code, **always read GitHub Issues to build project context**:
+
+1. **Read your assigned issue** — understand the full requirements, acceptance criteria, and any linked issues.
+2. **Read related issues** — check issues referenced in comments, linked via "Depends on" / "Blocks", or sharing the same labels/milestone.
+3. **Skim recent closed issues** — understand what has already been shipped and decisions that were made.
+4. **Check open issues in the same milestone** — understand the broader scope of work being done in parallel.
+
+Use `gh issue view <number>` and `gh issue list` to fetch issue content. This step is **mandatory** — skipping it risks duplicating work, missing dependencies, or implementing something that conflicts with parallel agents.
+
 #### Workspace Isolation
 - **Work only within your assigned workspace directory.** Do not read or write files outside it.
 - Treat the workspace as a fresh clone of the repository scoped to your issue.
