@@ -2,9 +2,38 @@
 
 import { useEffect, useRef } from "react";
 
+/** Supported Reveal.js built-in themes. */
+export type RevealTheme =
+  | "black"
+  | "white"
+  | "league"
+  | "beige"
+  | "sky"
+  | "night"
+  | "serif"
+  | "simple"
+  | "solarized"
+  | "blood"
+  | "moon";
+
 interface RevealDeckProps {
   markdown: string;
+  /** Reveal.js built-in theme. Defaults to "night". */
+  theme?: RevealTheme;
 }
+
+/** Default Reveal.js initialisation options (all overridable via the config prop if needed). */
+const REVEAL_CONFIG: Record<string, unknown> = {
+  hash: true,
+  slideNumber: "c/t",
+  transition: "slide",
+  transitionSpeed: "fast",
+  backgroundTransition: "fade",
+  controls: true,
+  progress: true,
+  center: true,
+  margin: 0.06,
+};
 
 /** Strip YAML frontmatter that Marp uses (between the first pair of --- delimiters). */
 function stripMarpFrontmatter(md: string): string {
@@ -52,7 +81,7 @@ function addCSS(href: string): HTMLLinkElement | null {
   return link;
 }
 
-export function RevealDeck({ markdown }: RevealDeckProps) {
+export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
   const deckRef = useRef<HTMLDivElement>(null);
   /**
    * Processed once from the initial prop. This component does not support
@@ -60,6 +89,11 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
    * renders the same content for a given session route.
    */
   const markdownRef = useRef(stripMarpFrontmatter(markdown));
+  /**
+   * Theme is captured once on mount — changing it after render is not supported
+   * since it would require reloading stylesheets and re-initialising Reveal.js.
+   */
+  const themeRef = useRef(theme);
 
   useEffect(() => {
     /** Prevents async callbacks from running after this mount is cleaned up. */
@@ -81,10 +115,10 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
       textarea.textContent = markdownRef.current;
     }
 
-    // Load Reveal.js CSS
+    // Load Reveal.js CSS (theme is controlled by the prop)
     trackCSS(`${CDN}/dist/reset.css`);
     trackCSS(`${CDN}/dist/reveal.css`);
-    trackCSS(`${CDN}/dist/theme/night.css`);
+    trackCSS(`${CDN}/dist/theme/${themeRef.current}.css`);
     trackCSS(`${CDN}/plugin/highlight/monokai.css`);
 
     // Load Reveal.js core then plugins, then initialise
@@ -100,15 +134,7 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
         if (cancelled) return;
         const w = window as unknown as RevealWindow;
         w.Reveal?.initialize({
-          hash: true,
-          slideNumber: "c/t",
-          transition: "slide",
-          transitionSpeed: "fast",
-          backgroundTransition: "fade",
-          controls: true,
-          progress: true,
-          center: true,
-          margin: 0.06,
+          ...REVEAL_CONFIG,
           plugins: [w.RevealMarkdown, w.RevealHighlight, w.RevealNotes],
         });
       })
