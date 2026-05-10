@@ -54,7 +54,6 @@ function addCSS(href: string): HTMLLinkElement | null {
 
 export function RevealDeck({ markdown }: RevealDeckProps) {
   const deckRef = useRef<HTMLDivElement>(null);
-  const initializedRef = useRef(false);
   /**
    * Processed once from the initial prop. This component does not support
    * dynamic markdown updates — the parent (a Next.js server page) always
@@ -63,10 +62,7 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
   const markdownRef = useRef(stripMarpFrontmatter(markdown));
 
   useEffect(() => {
-    if (initializedRef.current) return;
-    initializedRef.current = true;
-
-    /** Tracks whether this effect invocation is still active (not cleaned up). */
+    /** Prevents async callbacks from running after this mount is cleaned up. */
     let cancelled = false;
 
     /** CSS links inserted by this mount — removed on cleanup. */
@@ -124,7 +120,6 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
       // Mark this effect invocation as done so the async callbacks skip
       // Reveal.initialize() if they fire after unmount.
       cancelled = true;
-      initializedRef.current = false;
 
       // Remove CSS injected by this mount to avoid style leaks across
       // mount/unmount cycles (e.g. React Strict Mode double-invoke).
@@ -138,7 +133,7 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
         // destroy() may throw if called before full initialisation; safe to ignore
       }
     };
-  }, []); // intentionally empty — initialise once per mount
+  }, []); // intentionally empty — React guarantees this runs once per mount
 
   return (
     <div
@@ -154,12 +149,16 @@ export function RevealDeck({ markdown }: RevealDeckProps) {
           data-separator-vertical="^--$"
           data-separator-notes="^Note:"
         >
-          {/* Content is injected via textContent in useEffect before Reveal.initialize() */}
+          {/*
+           * Hidden data-holder for the Reveal.js Markdown plugin.
+           * Content is injected via textContent in useEffect before Reveal.initialize().
+           * display:none removes it from both the visual layout and the accessibility tree.
+           */}
           <textarea
             data-template
             readOnly
             defaultValue=""
-            aria-label="Slide content markdown"
+            style={{ display: "none" }}
           />
         </section>
       </div>
