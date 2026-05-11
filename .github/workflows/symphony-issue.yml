@@ -6,6 +6,7 @@ on:
 
 jobs:
   run-agent:
+    # Only fire when the symphony label is added (not other labels)
     if: github.event.label.name == 'symphony'
     runs-on: ubuntu-latest
     timeout-minutes: 360
@@ -19,38 +20,253 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Ensure required labels exist
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const labels = [
+              { name: 'symphony-claimed', color: 'FFA500', description: 'Issue is being processed by Symphony' },
+              { name: 'symphony-blocked', color: 'D93F0B', description: 'Issue blocked by unresolved dependencies' },
+            ];
+            for (const label of labels) {
+              try {
+                await github.rest.issues.createLabel({
+                  owner: context.repo.owner, repo: context.repo.repo, ...label,
+                });
+              } catch (e) {
+                if (e.status !== 422) throw e; // 422 = already exists
+              }
+            }
+
+      # CRITICAL: blocker + backoff checks MUST run BEFORE claiming.
+      # Re-adding the symphony label (on failure retry) triggers this workflow again;
+      # the backoff check below gates re-dispatch until the window expires.
+      - name: Check eligibility (blockers + backoff)
+        id: eligibility
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNum  = context.issue.number;
+            const BLOCKER_RE = /(?:blocked\s+by|depends?\s+on|requires?)\s+#(\d+)/gi;
+            const nowMs      = Date.now();
+
+            const { data: issue } = await github.rest.issues.get({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: issueNum,
+            });
+
+            // If already claimed by a concurrent run, skip gracefully
+            if (issue.labels.some(l => l.name === 'symphony-claimed')) {
+              console.log(`#${issueNum} already claimed – skipping`);
+              core.setOutput('skip', 'true');
+              core.setOutput('attempt', '0');
+              return;
+            }
+
+            // ── Blocker resolution ────────────────────────────────────────────
+            const body = issue.body || '';
+            const blockerMatches = [...body.matchAll(BLOCKER_RE)];
+            let isBlocked = false;
+            for (const m of blockerMatches) {
+              const depNum = parseInt(m[1]);
+              try {
+                const { data: dep } = await github.rest.issues.get({
+                  owner: context.repo.owner, repo: context.repo.repo, issue_number: depNum,
+                });
+                if (dep.state === 'open') {
+                  console.log(`#${issueNum} blocked by open #${depNum}`);
+                  isBlocked = true;
+                  break;
+                }
+              } catch (_) { /* dep not found – assume not blocking */ }
+            }
+
+            // Sync the symphony-blocked label
+            const hasBlockedLabel = issue.labels.some(l => l.name === 'symphony-blocked');
+            if (isBlocked && !hasBlockedLabel) {
+              await github.rest.issues.addLabels({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issueNum, labels: ['symphony-blocked'],
+              }).catch(() => {});
+            } else if (!isBlocked && hasBlockedLabel) {
+              await github.rest.issues.removeLabel({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: issueNum, name: 'symphony-blocked',
+              }).catch(() => {});
+            }
+            if (isBlocked) {
+              console.log(`#${issueNum} is blocked – skipping`);
+              core.setOutput('skip', 'true');
+              core.setOutput('attempt', '0');
+              return;
+            }
+
+            // ── Exponential backoff check ─────────────────────────────────────
+            // Machine-readable retry comments: <!-- symphony:retry attempt=N after=<epoch_ms> -->
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: issueNum, per_page: 100,
+            });
+            let retryAttempt = 0;
+            let retryAfterMs = 0;
+            for (const c of [...comments].reverse()) {
+              const m = (c.body || '').match(/<!--\s*symphony:retry\s+attempt=(\d+)\s+after=(\d+)\s*-->/);
+              if (m) { retryAttempt = parseInt(m[1]); retryAfterMs = parseInt(m[2]); break; }
+            }
+            if (retryAfterMs > nowMs) {
+              const waitMin = Math.round((retryAfterMs - nowMs) / 60_000);
+              console.log(`#${issueNum} in backoff (~${waitMin}m remaining, attempt ${retryAttempt}) – skipping`);
+              core.setOutput('skip', 'true');
+              core.setOutput('attempt', String(retryAttempt));
+              return;
+            }
+
+            console.log(`#${issueNum} is eligible (attempt=${retryAttempt})`);
+            core.setOutput('skip', 'false');
+            core.setOutput('attempt', String(retryAttempt));
+
+      # Claim before doing any work so concurrent label-trigger runs skip it
+      - name: Claim issue
+        if: steps.eligibility.outputs.skip == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ['symphony-claimed'],
+            });
+
       - name: Setup pnpm
+        if: steps.eligibility.outputs.skip == 'false'
         uses: pnpm/action-setup@v4
         with:
           version: 9
 
-      - name: Run opencode on issue
+      - name: Fetch issue details
+        id: issue-details
+        if: steps.eligibility.outputs.skip == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNum = context.issue.number;
+            const { data: issue } = await github.rest.issues.get({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: issueNum,
+            });
+            core.setOutput('title', issue.title);
+            core.setOutput('body', issue.body || '(no description)');
+
+      # Build a rich prompt
+      - name: Build prompt
+        id: prompt
+        if: steps.eligibility.outputs.skip == 'false'
+        uses: actions/github-script@v7
+        env:
+          ISSUE_TITLE: ${{ steps.issue-details.outputs.title }}
+          ISSUE_BODY: ${{ steps.issue-details.outputs.body }}
+        with:
+          script: |
+            const issueNum = context.issue.number;
+            const attempt  = parseInt('${{ steps.eligibility.outputs.attempt }}');
+            const issueTitle = process.env.ISSUE_TITLE || '';
+            const issueBody = process.env.ISSUE_BODY || '(no description)';
+
+            const retryHeader = attempt > 0
+              ? `## Retry (Attempt ${attempt + 1})\nA previous attempt failed or timed out. ` +
+                `Check existing branches and PR comments before starting.\n\n`
+              : '';
+
+            const prompt = `${retryHeader}` +
+              `You are handling GitHub Issue #${issueNum}: ${issueTitle}\n\n` +
+              `## Description\n${issueBody}\n\n` +
+              `## Instructions\n` +
+              `1. Read AGENTS.md in the repository root for commit/PR guidelines\n` +
+              `2. Check for existing work: gh pr list --search "closes #${issueNum}"\n` +
+              `3. Create a feature branch if needed\n` +
+              `4. Implement the fix following the repository's patterns\n` +
+              `5. Write or update tests as needed\n` +
+              `6. Open a Pull Request with "Closes #${issueNum}" in the PR body`;
+
+            core.setOutput('content', prompt);
+
+      - name: Run opencode agent
+        id: agent-run
+        if: steps.eligibility.outputs.skip == 'false'
+        continue-on-error: true
         uses: anomalyco/opencode/github@latest
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           model: openrouter/minimax/minimax-m2.7
-          prompt: |
-            You are handling GitHub Issue #${{ github.event.issue.number }}: ${{ github.event.issue.title }}
-            
-            Description:
-            ${{ github.event.issue.body }}
-            
-            Work on this issue in the repository. Create a branch, implement the fix, and open a PR.
+          prompt: ${{ steps.prompt.outputs.content }}
 
-      - name: Remove symphony label when done
+      # ── Exponential backoff retry on failure ─────────────────────────────────
+      # Delay: 10s * 2^(attempt-1), capped at 300 000 ms (5 min)
+      - name: Schedule retry on failure
+        if: steps.eligibility.outputs.skip == 'false' && steps.agent-run.outcome == 'failure'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const attempt      = parseInt('${{ steps.eligibility.outputs.attempt }}') + 1;
+            const maxBackoffMs = 300_000; // 5 min – matches Python max_retry_backoff_ms
+            const delayMs      = Math.min(10_000 * Math.pow(2, attempt - 1), maxBackoffMs);
+            const retryAfterMs = Date.now() + delayMs;
+            const retryAfterISO = new Date(retryAfterMs).toISOString();
+
+            console.log(`Attempt ${attempt} failed. Backoff: ${delayMs}ms → retry after ${retryAfterISO}`);
+
+            // Post machine-readable comment so the eligibility check gates the next run
+            await github.rest.issues.createComment({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: `<!-- symphony:retry attempt=${attempt} after=${retryAfterMs} -->\n` +
+                    `⏳ Symphony agent failed (attempt ${attempt}). ` +
+                    `Next retry after **${retryAfterISO}** (~${Math.round(delayMs / 60_000)}m backoff).`,
+            });
+
+            // Re-add the symphony label – this re-triggers the workflow;
+            // the backoff check above will gate dispatch until retryAfterMs.
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: context.issue.number,
+              labels: ['symphony'],
+            }).catch(() => {});
+
+      # ── Label cleanup (always runs) ───────────────────────────────────────────
+      - name: Cleanup labels
         if: always()
         uses: actions/github-script@v7
         with:
           script: |
-            try {
-              await github.rest.issues.removeLabel({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                name: 'symphony'
+            const num            = context.issue.number;
+            const wasSkipped     = '${{ steps.eligibility.outputs.skip }}' !== 'false';
+            const agentSucceeded = '${{ steps.agent-run.outcome }}' === 'success';
+
+            // Nothing to clean up if we skipped (blocker / backoff / already-claimed)
+            if (wasSkipped) return;
+
+            // Always remove the claim
+            await github.rest.issues.removeLabel({
+              owner: context.repo.owner, repo: context.repo.repo,
+              issue_number: num, name: 'symphony-claimed',
+            }).catch(() => {});
+
+            if (agentSucceeded) {
+              // Continuation retry: if the issue is still open after a successful agent run,
+              // keep the symphony label so the next poll / label-add re-dispatches it.
+              // If the issue is now closed (agent merged a PR), remove the label.
+              const { data: issue } = await github.rest.issues.get({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: num,
               });
-            } catch (e) {
-              // label may already be removed
+              if (issue.state === 'closed') {
+                await github.rest.issues.removeLabel({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: num, name: 'symphony',
+                }).catch(() => {});
+                console.log(`#${num} closed – symphony label removed`);
+              } else {
+                console.log(`#${num} still open after success – keeping symphony label for continuation`);
+              }
             }
+            // On failure: symphony label was already re-added in the retry step above
