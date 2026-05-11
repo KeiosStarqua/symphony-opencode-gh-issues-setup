@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { Button } from "@/components/ui/button";
 
 /** Supported Reveal.js built-in themes. */
 export type RevealTheme =
@@ -83,23 +85,13 @@ function addCSS(href: string): HTMLLinkElement | null {
 
 export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
   const deckRef = useRef<HTMLDivElement>(null);
-  /**
-   * Processed once from the initial prop. This component does not support
-   * dynamic markdown updates — the parent (a Next.js server page) always
-   * renders the same content for a given session route.
-   */
   const markdownRef = useRef(stripMarpFrontmatter(markdown));
-  /**
-   * Theme is captured once on mount — changing it after render is not supported
-   * since it would require reloading stylesheets and re-initialising Reveal.js.
-   */
   const themeRef = useRef(theme);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
-    /** Prevents async callbacks from running after this mount is cleaned up. */
     let cancelled = false;
-
-    /** CSS links inserted by this mount — removed on cleanup. */
     const insertedLinks: HTMLLinkElement[] = [];
 
     const trackCSS = (href: string) => {
@@ -107,7 +99,6 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
       if (link) insertedLinks.push(link);
     };
 
-    // Reveal.js Markdown plugin reads the textContent of textarea[data-template]
     const textarea = deckRef.current?.querySelector<HTMLTextAreaElement>(
       "textarea[data-template]"
     );
@@ -115,13 +106,68 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
       textarea.textContent = markdownRef.current;
     }
 
-    // Load Reveal.js CSS (theme is controlled by the prop)
-    trackCSS(`${CDN}/dist/reset.css`);
-    trackCSS(`${CDN}/dist/reveal.css`);
-    trackCSS(`${CDN}/dist/theme/${themeRef.current}.css`);
-    trackCSS(`${CDN}/plugin/highlight/monokai.css`);
+    const initReveal = () => {
+      trackCSS(`${CDN}/dist/reset.css`);
+      trackCSS(`${CDN}/dist/reveal.css`);
+      trackCSS(`${CDN}/dist/theme/${themeRef.current}.css`);
+      trackCSS(`${CDN}/plugin/highlight/monokai.css`);
 
-    // Load Reveal.js core then plugins, then initialise
+      loadScript(`${CDN}/dist/reveal.js`)
+        .then(() =>
+          Promise.all([
+            loadScript(`${CDN}/plugin/markdown/markdown.js`),
+            loadScript(`${CDN}/plugin/highlight/highlight.js`),
+            loadScript(`${CDN}/plugin/notes/notes.js`),
+          ])
+        )
+        .then(() => {
+          if (cancelled) return;
+          const w = window as unknown as RevealWindow;
+          w.Reveal?.initialize({
+            ...REVEAL_CONFIG,
+            plugins: [w.RevealMarkdown, w.RevealHighlight, w.RevealNotes],
+          });
+          setLoadError(null);
+          setIsRetrying(false);
+        })
+        .catch((err: unknown) => {
+          if (cancelled) return;
+          const message =
+            err instanceof Error ? err.message : "Failed to load slides. Check your connection.";
+          setLoadError(message);
+          setIsRetrying(false);
+        });
+    };
+
+    initReveal();
+
+    return () => {
+      cancelled = true;
+      insertedLinks.forEach((link) => link.remove());
+      const w = window as unknown as RevealWindow;
+      try {
+        w.Reveal?.destroy();
+      } catch {
+        // destroy() may throw if called before full initialisation; safe to ignore
+      }
+    };
+  }, []);
+
+  const handleRetry = () => {
+    const w = window as unknown as RevealWindow;
+    try {
+      w.Reveal?.destroy();
+    } catch {
+      // ignore
+    }
+    setLoadError(null);
+    setIsRetrying(true);
+    const textarea = deckRef.current?.querySelector<HTMLTextAreaElement>(
+      "textarea[data-template]"
+    );
+    if (textarea) {
+      textarea.textContent = markdownRef.current;
+    }
     loadScript(`${CDN}/dist/reveal.js`)
       .then(() =>
         Promise.all([
@@ -131,35 +177,46 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
         ])
       )
       .then(() => {
-        if (cancelled) return;
         const w = window as unknown as RevealWindow;
         w.Reveal?.initialize({
           ...REVEAL_CONFIG,
           plugins: [w.RevealMarkdown, w.RevealHighlight, w.RevealNotes],
         });
+        setLoadError(null);
+        setIsRetrying(false);
       })
       .catch((err: unknown) => {
-        console.error("Reveal.js load error:", err);
+        const message =
+          err instanceof Error ? err.message : "Failed to load slides. Check your connection.";
+        setLoadError(message);
+        setIsRetrying(false);
       });
+  };
 
-    return () => {
-      // Mark this effect invocation as done so the async callbacks skip
-      // Reveal.initialize() if they fire after unmount.
-      cancelled = true;
-
-      // Remove CSS injected by this mount to avoid style leaks across
-      // mount/unmount cycles (e.g. React Strict Mode double-invoke).
-      insertedLinks.forEach((link) => link.remove());
-
-      // Destroy the Reveal.js instance if it was fully initialised.
-      const w = window as unknown as RevealWindow;
-      try {
-        w.Reveal?.destroy();
-      } catch {
-        // destroy() may throw if called before full initialisation; safe to ignore
-      }
-    };
-  }, []); // intentionally empty — React guarantees this runs once per mount
+  if (loadError) {
+    return (
+      <div
+        style={{
+          width: "100%",
+          height: "100%",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "16px",
+          background: "#1a1a2e",
+          color: "#eee",
+          textAlign: "center",
+          padding: "32px",
+        }}
+      >
+        <p style={{ margin: 0, fontSize: "16px", fontWeight: 500 }}>{loadError}</p>
+        <Button variant="outline" size="sm" onClick={handleRetry} disabled={isRetrying}>
+          {isRetrying ? "Retrying..." : "Retry"}
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div
