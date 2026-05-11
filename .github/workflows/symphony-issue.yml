@@ -161,12 +161,15 @@ jobs:
         id: prompt
         if: steps.eligibility.outputs.skip == 'false'
         uses: actions/github-script@v7
+        env:
+          ISSUE_TITLE: ${{ steps.issue-details.outputs.title }}
+          ISSUE_BODY: ${{ steps.issue-details.outputs.body }}
         with:
           script: |
             const issueNum = context.issue.number;
             const attempt  = parseInt('${{ steps.eligibility.outputs.attempt }}');
-            const issueTitle = `${{ steps.issue-details.outputs.title }}`;
-            const issueBody = `${{ steps.issue-details.outputs.body }}`;
+            const issueTitle = process.env.ISSUE_TITLE || '';
+            const issueBody = process.env.ISSUE_BODY || '(no description)';
 
             const retryHeader = attempt > 0
               ? `## Retry (Attempt ${attempt + 1})\nA previous attempt failed or timed out. ` +

@@ -220,12 +220,15 @@ jobs:
       - name: Build prompt
         id: prompt
         uses: actions/github-script@v7
+        env:
+          ISSUE_TITLE: ${{ steps.issue-details.outputs.title }}
+          ISSUE_BODY: ${{ steps.issue-details.outputs.body }}
         with:
           script: |
             const issueNum = ${{ matrix.issue.number }};
             const attempt  = ${{ matrix.issue.attempt }};
-            const issueTitle = `${{ steps.issue-details.outputs.title }}`;
-            const issueBody = `${{ steps.issue-details.outputs.body }}`;
+            const issueTitle = process.env.ISSUE_TITLE || '';
+            const issueBody = process.env.ISSUE_BODY || '(no description)';
 
             const retryHeader = attempt > 0
               ? `## Retry (Attempt ${attempt + 1})\nA previous attempt failed or timed out. ` +
