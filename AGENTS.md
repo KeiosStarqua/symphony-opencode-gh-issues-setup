@@ -1,5 +1,9 @@
 # Agent Guidelines
 
+> **⚠️ Lưu ý quan trọng:** Không phát triển hoặc chỉnh sửa code Python trong repository này. Tất cả các thay đổi liên quan đến Python đều không được thực hiện.
+
+
+
 ## Commit Author
 
 - Always add TaQuangKhoi as a co-author on all commits
