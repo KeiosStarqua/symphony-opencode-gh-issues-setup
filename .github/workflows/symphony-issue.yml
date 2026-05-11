@@ -143,7 +143,20 @@ jobs:
         with:
           version: 9
 
-      # Build a rich prompt; fetch issue body fresh to avoid injection via event payload
+      - name: Fetch issue details
+        id: issue-details
+        if: steps.eligibility.outputs.skip == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issueNum = context.issue.number;
+            const { data: issue } = await github.rest.issues.get({
+              owner: context.repo.owner, repo: context.repo.repo, issue_number: issueNum,
+            });
+            core.setOutput('title', issue.title);
+            core.setOutput('body', issue.body || '(no description)');
+
+      # Build a rich prompt
       - name: Build prompt
         id: prompt
         if: steps.eligibility.outputs.skip == 'false'
@@ -152,10 +165,8 @@ jobs:
           script: |
             const issueNum = context.issue.number;
             const attempt  = parseInt('${{ steps.eligibility.outputs.attempt }}');
-
-            const { data: issue } = await github.rest.issues.get({
-              owner: context.repo.owner, repo: context.repo.repo, issue_number: issueNum,
-            });
+            const issueTitle = `${{ steps.issue-details.outputs.title }}`;
+            const issueBody = `${{ steps.issue-details.outputs.body }}`;
 
             const retryHeader = attempt > 0
               ? `## Retry (Attempt ${attempt + 1})\nA previous attempt failed or timed out. ` +
@@ -163,8 +174,8 @@ jobs:
               : '';
 
             const prompt = `${retryHeader}` +
-              `You are handling GitHub Issue #${issueNum}: ${issue.title}\n\n` +
-              `## Description\n${issue.body || '(no description)'}\n\n` +
+              `You are handling GitHub Issue #${issueNum}: ${issueTitle}\n\n` +
+              `## Description\n${issueBody}\n\n` +
               `## Instructions\n` +
               `1. Read AGENTS.md in the repository root for commit/PR guidelines\n` +
               `2. Check for existing work: gh pr list --search "closes #${issueNum}"\n` +
