@@ -204,18 +204,31 @@ jobs:
         with:
           version: 9
 
-      # Build a rich prompt; fetch issue body fresh to avoid passing it through matrix
-      - name: Build prompt
-        id: prompt
+      - name: Fetch issue details
+        id: issue-details
         uses: actions/github-script@v7
         with:
           script: |
             const issueNum = ${{ matrix.issue.number }};
-            const attempt  = ${{ matrix.issue.attempt }};
-
             const { data: issue } = await github.rest.issues.get({
               owner: context.repo.owner, repo: context.repo.repo, issue_number: issueNum,
             });
+            core.setOutput('title', issue.title);
+            core.setOutput('body', issue.body || '(no description)');
+
+      # Build a rich prompt
+      - name: Build prompt
+        id: prompt
+        uses: actions/github-script@v7
+        env:
+          ISSUE_TITLE: ${{ steps.issue-details.outputs.title }}
+          ISSUE_BODY: ${{ steps.issue-details.outputs.body }}
+        with:
+          script: |
+            const issueNum = ${{ matrix.issue.number }};
+            const attempt  = ${{ matrix.issue.attempt }};
+            const issueTitle = process.env.ISSUE_TITLE || '';
+            const issueBody = process.env.ISSUE_BODY || '(no description)';
 
             const retryHeader = attempt > 0
               ? `## Retry (Attempt ${attempt + 1})\nA previous attempt failed or timed out. ` +
@@ -223,8 +236,8 @@ jobs:
               : '';
 
             const prompt = `${retryHeader}` +
-              `You are handling GitHub Issue #${issueNum}: ${issue.title}\n\n` +
-              `## Description\n${issue.body || '(no description)'}\n\n` +
+              `You are handling GitHub Issue #${issueNum}: ${issueTitle}\n\n` +
+              `## Description\n${issueBody}\n\n` +
               `## Instructions\n` +
               `1. Read AGENTS.md in the repository root for commit/PR guidelines\n` +
               `2. Check for existing work: gh pr list --search "closes #${issueNum}"\n` +
