@@ -59,6 +59,17 @@ function addDirectoryToZip(
 }
 
 export async function GET() {
+  // Validate course-book directory exists before building the ZIP
+  if (!fs.existsSync(COURSE_BOOK_DIR)) {
+    return NextResponse.json(
+      {
+        error: "Course book directory not found",
+        message: "The course-book directory has not been set up. Please contact the administrator to set up the course-book directory.",
+      },
+      { status: 409 }
+    );
+  }
+
   const zip = new JSZip();
 
   // Add all Marp slide decks
