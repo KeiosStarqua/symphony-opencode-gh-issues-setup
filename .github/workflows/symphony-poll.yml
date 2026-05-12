@@ -85,6 +85,7 @@ jobs:
             const BLOCKER_RE = /(?:blocked\s+by|depends?\s+on|requires?)\s+#(\d+)/gi;
             const nowMs      = Date.now();
             const eligible   = [];
+            let rateLimited  = false;
 
             for (const issue of candidates) {
               const body = issue.body || '';
@@ -103,8 +104,18 @@ jobs:
                     isBlocked = true;
                     break;
                   }
-                } catch (_) { /* dep not found – assume not blocking */ }
+                } catch (e) {
+                  if (e.status === 403 || (e.message && e.message.includes('rate limit'))) {
+                    const resetTs = e.headers && e.headers['x-ratelimit-reset'];
+                    const resetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
+                    console.log(`Rate limited during blocker resolution for #${issue.number}. Reset at: ${resetDate}`);
+                    rateLimited = true;
+                    break;
+                  }
+                  // dep not found – assume not blocking
+                }
               }
+              if (rateLimited) break;
 
               // Sync the symphony-blocked label
               const hasBlockedLabel = issue.labels.some(l => l.name === 'symphony-blocked');
@@ -123,10 +134,23 @@ jobs:
 
               // --- Exponential backoff check ---
               // Machine-readable retry comments: <!-- symphony:retry attempt=N after=<epoch_ms> -->
-              const { data: comments } = await github.rest.issues.listComments({
-                owner: context.repo.owner, repo: context.repo.repo,
-                issue_number: issue.number, per_page: 100,
-              });
+              let comments = [];
+              try {
+                const result = await github.rest.issues.listComments({
+                  owner: context.repo.owner, repo: context.repo.repo,
+                  issue_number: issue.number, per_page: 100,
+                });
+                comments = result.data;
+              } catch (e) {
+                if (e.status === 403 || (e.message && e.message.includes('rate limit'))) {
+                  const resetTs = e.headers && e.headers['x-ratelimit-reset'];
+                  const resetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
+                  console.log(`Rate limited during backoff check for #${issue.number}. Reset at: ${resetDate}`);
+                  rateLimited = true;
+                  break;
+                }
+                throw e;
+              }
               let retryAttempt  = 0;
               let retryAfterMs  = 0;
               for (const c of [...comments].reverse()) {
@@ -145,6 +169,12 @@ jobs:
                 created_at: issue.created_at,
                 labels:     issue.labels.map(l => l.name),
               });
+            }
+
+            if (rateLimited) {
+              core.setOutput('issue_numbers', '[]');
+              console.log('Rate limited during poll cycle – skipping dispatch this cycle');
+              return;
             }
 
             console.log(`${eligible.length} eligible after blocker/backoff filtering`);
