@@ -133,7 +133,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
         .catch((err: unknown) => {
           if (cancelled) return;
           const message =
-            err instanceof Error ? err.message : "Failed to load slides. Check your connection.";
+            err instanceof Error ? err.message : "Failed to load slide deck. Check your network connection.";
           setLoadError(message);
           setIsRetrying(false);
         });
@@ -187,7 +187,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
       })
       .catch((err: unknown) => {
         const message =
-          err instanceof Error ? err.message : "Failed to load slides. Check your connection.";
+          err instanceof Error ? err.message : "Failed to load slide deck. Check your network connection.";
         setLoadError(message);
         setIsRetrying(false);
       });
@@ -196,6 +196,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
   if (loadError) {
     return (
       <div
+        data-testid="reveal-error"
         style={{
           width: "100%",
           height: "100%",
