@@ -203,8 +203,13 @@ jobs:
               return new Date(a.created_at) - new Date(b.created_at);
             });
 
-            // Cap at max-parallel (5) to avoid oversized matrix
+            // Cap at max-parallel (5) to avoid oversized matrix.
+            // Eligible issues beyond the cap remain eligible and will be picked up
+            // in the next poll cycle (no state change is needed for them).
             const toDispatch = eligible.slice(0, 5).map(({ number, attempt }) => ({ number, attempt }));
+            if (eligible.length > 5) {
+              console.log(`WARNING: ${eligible.length} eligible issues but max-parallel is 5; ${eligible.length - 5} will be skipped this cycle`);
+            }
             core.setOutput('issue_numbers', JSON.stringify(toDispatch));
             console.log(`Dispatching: ${toDispatch.map(i => `#${i.number}(attempt=${i.attempt})`).join(', ') || 'none'}`);
 
