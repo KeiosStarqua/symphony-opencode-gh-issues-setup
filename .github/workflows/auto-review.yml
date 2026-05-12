@@ -3,7 +3,7 @@ name: auto-review
 on:
   issues:
     types: [opened]
-  pull_request:
+  pull_request_target:
     types: [opened, ready_for_review]
 
 jobs:
@@ -12,8 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       id-token: write
+      contents: write
+      pull-requests: write
       issues: write
-      contents: read
 
     steps:
       - name: Checkout repository
@@ -63,7 +64,7 @@ jobs:
             Be concise. Use bullet points. No fluff.
 
   review-pr:
-    if: github.event_name == 'pull_request' && github.event.pull_request.draft == false
+    if: github.event_name == 'pull_request_target' && github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     permissions:
       id-token: write

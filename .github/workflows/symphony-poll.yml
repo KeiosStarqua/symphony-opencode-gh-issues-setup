@@ -12,8 +12,10 @@ jobs:
     outputs:
       issue_numbers: ${{ steps.find-issues.outputs.issue_numbers }}
     permissions:
+      id-token: write
+      contents: write
+      pull-requests: write
       issues: write
-      contents: read
 
     steps:
       - name: Ensure required labels exist
