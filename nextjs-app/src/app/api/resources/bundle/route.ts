@@ -72,6 +72,15 @@ export async function GET() {
   }
 
   // Add the course-book directory
+  if (!fs.existsSync(COURSE_BOOK_DIR)) {
+    return NextResponse.json(
+      {
+        error: "Course book directory not found",
+        message: "The administrator needs to set up the course-book directory",
+      },
+      { status: 409 }
+    );
+  }
   addDirectoryToZip(zip, COURSE_BOOK_DIR, "course-book", COURSE_BOOK_DIR);
 
   const zipBuffer = await zip.generateAsync({
