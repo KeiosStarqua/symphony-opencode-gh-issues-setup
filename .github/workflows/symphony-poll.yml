@@ -303,6 +303,8 @@ jobs:
       # If the token expired or was revoked, fail immediately with a clear message
       # instead of letting the agent fail with a cryptic auth error.
       - name: Verify GITHUB_TOKEN
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if ! gh auth status > /dev/null 2>&1; then
             echo "::error::GITHUB_TOKEN is invalid or expired. Please update the secret and re-run."
