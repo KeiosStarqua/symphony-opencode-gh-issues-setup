@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { Suspense } from "react";
 import fs from "fs";
 import path from "path";
 import { sessions, getSessionBySlug } from "@/lib/course";
-import { RevealDeck } from "@/components/reveal-deck";
+import { MarpDeck } from "@/components/marp-deck";
 
 export function generateStaticParams() {
   return sessions.map((s) => ({ slug: s.slug }));
@@ -68,7 +69,17 @@ export default async function SlidesPage({
         </a>
       </header>
       <main className="flex-1 overflow-hidden">
-        <RevealDeck markdown={markdown} />
+        <Suspense
+          fallback={
+            <div className="flex items-center justify-center h-full">
+              <div className="text-xs text-zinc-500 font-mono animate-pulse">
+                Loading slides...
+              </div>
+            </div>
+          }
+        >
+          <MarpDeck markdown={markdown} />
+        </Suspense>
       </main>
     </div>
   );
