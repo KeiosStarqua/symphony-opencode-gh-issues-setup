@@ -1,229 +1,150 @@
-# Agent Guidelines
+# AGENTS.md
 
-> **⚠️ Lưu ý quan trọng:** Không phát triển hoặc chỉnh sửa code Python trong repository này. Tất cả các thay đổi liên quan đến Python đều không được thực hiện.
-
-
-
-## Kiến trúc & Nguyên tắc Code
-
-> **🏗️ Áp dụng Clean Architecture, SOLID và Feature Layer để giữ file code ngắn gọn, tách biệt, giảm git diff conflict.**
-
-### Clean Architecture
-
-- Chia code theo các lớp rõ ràng: **Domain → Application → Infrastructure → Presentation**.
-- Mỗi lớp chỉ phụ thuộc vào lớp bên trong (dependency rule).
-- Không để business logic lẫn vào UI hoặc infrastructure.
-
-### SOLID Principles
-
-- **S** — Single Responsibility: Mỗi file/class/function chỉ làm **một việc duy nhất**.
-- **O** — Open/Closed: Mở rộng qua abstraction, không sửa trực tiếp code cũ.
-- **L** — Liskov Substitution: Subtype phải thay thế được supertype mà không phá vỡ hành vi.
-- **I** — Interface Segregation: Tách interface nhỏ thay vì một interface lớn.
-- **D** — Dependency Inversion: Phụ thuộc vào abstraction, không phụ thuộc vào implementation cụ thể.
-
-### Feature Layer (Feature-First Structure)
-
-- Tổ chức code theo **feature** (tính năng) thay vì theo loại file (`components/`, `hooks/`, ...).
-- Mỗi feature là một thư mục độc lập, chứa đủ các lớp cần thiết của nó.
-- Ví dụ cấu trúc:
-  ```
-  src/
-    features/
-      auth/
-        components/
-        hooks/
-        services/
-        types.ts
-        index.ts
-      dashboard/
-        ...
-  ```
-- Ưu điểm: **file nhỏ hơn**, dễ đọc, dễ review, **giảm git diff conflict** khi nhiều agent/dev làm việc song song.
-
-### Quy tắc thực hành
-
-- Mỗi file **không quá 200–300 dòng**; nếu dài hơn, hãy tách thành file nhỏ hơn.
-- Ưu tiên tách logic thành custom hooks, services, hoặc utilities riêng biệt.
-- Không viết nhiều concern khác nhau trong cùng một file.
-- Khi thêm tính năng mới, tạo feature folder mới thay vì thêm vào file hiện có.
+> **Map for agents. Humans steer. Agents execute.**
+>
+> This file is a ~200-line table of contents — not an encyclopedia. Depth
+> lives in [`ARCHITECTURE.md`](ARCHITECTURE.md) and [`docs/`](docs/).
+> Inspired by OpenAI's [harness engineering](https://openai.com/index/harness-engineering/) playbook.
 
 ---
 
-## Commit Author
+## Read first (in order)
 
-- Always add TaQuangKhoi as a co-author on all commits
+1. [`ARCHITECTURE.md`](ARCHITECTURE.md) — the repo map (≤ 200 lines).
+2. [`docs/design-docs/core-beliefs.md`](docs/design-docs/core-beliefs.md) — operating principles.
+3. [`docs/design-docs/symphony-lifecycle.md`](docs/design-docs/symphony-lifecycle.md) — how an issue becomes a merged PR.
+4. [`docs/index.md`](docs/index.md) — full docs map.
 
-## Creating Pull Requests
-
-After editing any code in this repository, you **must** create a Pull Request (PR) instead of directly committing to the main branch. **Always create a PR after any code change.**
-
-### PR Requirements
-
-- All code changes must be submitted via Pull Request
-- PRs require at least one review before merging
-- Describe the changes made and the reasoning behind them
-- Ensure all tests pass before requesting review
-
-### When to Create a PR
-
-- After fixing a bug
-- After adding new functionality
-- After refactoring code
-- After updating documentation
-- After any code modification whatsoever
-
-### How to Create a PR
-
-1. Make your changes in a feature branch
-2. Commit your changes with clear commit messages
-3. Push the branch to your fork
-4. Open a Pull Request against the main branch
-5. Wait for review and address any feedback
+If you're touching the Next.js app, also read
+[`nextjs-app/AGENTS.md`](nextjs-app/AGENTS.md) before writing code
+(Next.js 16 has breaking changes vs. 15).
 
 ---
 
-## Symphony Orchestration System
+## Hard invariants (non-negotiable)
 
-This repository is managed by **Symphony** — an autonomous coding-agent orchestration system that monitors GitHub Issues and spawns isolated agents to implement them. Understanding this system is essential for all agents operating in this environment.
+1. **No manually-written Python.** Anything under `symphony/` or
+   `pyproject.toml` is read-only. To change orchestrator behaviour, file
+   an issue.
+2. **Every change is a PR.** No direct commits to `main`. Wait for review.
+3. **Co-author every commit** with `TaQuangKhoi`:
+   `Co-Authored-By: TaQuangKhoi <…>`.
+4. **Layered model holds.** Per-domain order is
+   `Types → Config → Repo → Providers → Service → Runtime → UI`.
+   Cross-cutting concerns enter through `Providers` only.
+5. **File ceiling: 200–300 lines.** Split before you exceed it.
+6. **Feature-first folders.** New features live under
+   `nextjs-app/src/features/<feature>/` or as a new App Router segment.
+7. **Parse, don't validate.** Data crossing a boundary is parsed by Zod
+   or a typed SDK.
+8. **The repo is the system of record.** If a decision isn't in `docs/`
+   or in code, it doesn't exist.
 
-### What Symphony Does
+Want to break one? Write a design doc in `docs/design-docs/` first.
 
-Symphony treats the GitHub Project board as a state machine:
+---
 
-1. **Poll** — Symphony polls the GitHub Project for issues in active states (`Todo`, `In Progress`).
-2. **Claim** — Eligible issues are claimed and given an isolated workspace directory.
-3. **Run** — A coding agent (you) is spawned to implement the issue autonomously.
-4. **Complete** — The agent submits proof of work (PR, CI status) and the issue is reviewed.
-5. **Retry** — If an agent crashes or stalls, Symphony reschedules it automatically with exponential backoff.
+## How to behave inside Symphony
 
-Engineers manage work at the issue/PR level; they do **not** supervise individual agent sessions.
+When Symphony spawns you, you're in an **isolated workspace** assigned to
+a single GitHub issue. Full lifecycle:
+[`docs/design-docs/symphony-lifecycle.md`](docs/design-docs/symphony-lifecycle.md).
 
-### WORKFLOW.md — Repository Contract
+### Context gathering — read the issue first
 
-The `WORKFLOW.md` file in the project root is the repository-owned configuration contract for Symphony. It is a YAML front-matter file followed by the agent prompt template. See `WORKFLOW.md.example` for a full reference.
+Before writing any code:
 
-Key sections:
+1. **Read your assigned issue** with `gh issue view <n>` — full body,
+   acceptance criteria, comments.
+2. **Read related issues** referenced in comments, "Depends on" / "Blocks"
+   links, or sharing labels/milestone.
+3. **Skim recently closed issues** to learn what already shipped.
+4. **Check open issues in the same milestone** for parallel work.
 
-```yaml
-tracker:
-  kind: github
-  endpoint: https://api.github.com/graphql  # GitHub Enterprise Server users must set a custom endpoint
-  api_key: $GITHUB_TOKEN          # resolved from env; never commit the raw token value
-                                  # token requires scopes: repo, read:project, write:project
-  project_slug: "owner/project-number"
-  active_states: [Todo, In Progress]
-  terminal_states: [Done, Closed]
+Skipping this step risks duplication or conflict with concurrent agents.
 
-polling:
-  interval_ms: 30000              # how often Symphony checks for work
+### Workspace isolation
 
-workspace:
-  root: ~/symphony_workspaces     # root dir; each issue gets a sub-dir
+- Work **only** within your assigned workspace directory.
+- Do not read or write files outside it.
+- Other agents may run concurrently on **other** workspaces — never on yours.
 
-hooks:                            # shell scripts run at lifecycle events
-  after_create: ...
-  before_run: ...
-  after_run: ...
-  before_remove: ...
-  timeout_ms: 60000
+### Lifecycle states
 
-agent:
-  max_concurrent_agents: 5        # parallel agent cap
-  max_turns: 20
-  max_retry_backoff_ms: 300000    # 5 min max backoff
+| State              | Meaning                                                 |
+| ------------------ | ------------------------------------------------------- |
+| `Todo`             | Queued; eligible for dispatch when blockers terminal.   |
+| `In Progress`      | Actively being worked on.                               |
+| `Done` / `Closed`  | Terminal — Symphony cleans up the workspace.            |
+| `Cancelled` / `Duplicate` | Terminal — agent stops.                          |
 
-codex:
-  command: codex app-server
-  approval_policy: AskForApproval
-  turn_timeout_ms: 3600000        # max wall-clock time (ms) for a single agent turn (3 600 000 ms = 1 h)
-  stall_timeout_ms: 300000        # 5 min stall threshold
-```
+Do **not** flip states by hand. Symphony and the review team manage them.
 
-### Agent Behavior Inside Symphony
+### Retry runs
 
-When Symphony spawns you, you are running inside an **isolated workspace** assigned to a single GitHub Issue. Follow these rules:
+If `attempt > 1`, inspect prior PR comments and workspace history before
+continuing. Do not redo work that's already committed.
 
-#### Context Gathering — Read GitHub Issues First
-Before writing any code, **always read GitHub Issues to build project context**:
+### Proof of work
 
-1. **Read your assigned issue** — understand the full requirements, acceptance criteria, and any linked issues.
-2. **Read related issues** — check issues referenced in comments, linked via "Depends on" / "Blocks", or sharing the same labels/milestone.
-3. **Skim recent closed issues** — understand what has already been shipped and decisions that were made.
-4. **Check open issues in the same milestone** — understand the broader scope of work being done in parallel.
+- Open a PR linked to the issue (`Fixes #N`).
+- Make CI green (or justify any expected red in the PR description).
+- PR description explains **why**, not just **what**.
+- Do not close the issue yourself.
 
-Use `gh issue view <number>` and `gh issue list` to fetch issue content. This step is **mandatory** — skipping it risks duplicating work, missing dependencies, or implementing something that conflicts with parallel agents.
+---
 
-#### Workspace Isolation
-- **Work only within your assigned workspace directory.** Do not read or write files outside it.
-- Treat the workspace as a fresh clone of the repository scoped to your issue.
-- Assume other agents may be running concurrently on other issues.
+## Where to look
 
-#### Issue Lifecycle & States
-| State | Meaning |
-|---|---|
-| `Todo` | Queued; eligible for dispatch if no non-terminal blockers exist |
-| `In Progress` | Actively being worked on by an agent |
-| `Done` / `Closed` | Terminal — Symphony will clean up the workspace |
-| `Cancelled` / `Duplicate` | Terminal — agent will be stopped |
+| You want to…                                | Read                                                  |
+| ------------------------------------------- | ----------------------------------------------------- |
+| Understand the codebase shape               | [`ARCHITECTURE.md`](ARCHITECTURE.md)                  |
+| Learn the operating principles              | [`docs/design-docs/core-beliefs.md`](docs/design-docs/core-beliefs.md) |
+| Understand how Symphony dispatches work     | [`docs/design-docs/symphony-lifecycle.md`](docs/design-docs/symphony-lifecycle.md) |
+| Write or update an execution plan           | [`docs/PLANS.md`](docs/PLANS.md)                      |
+| Find an active execution plan               | [`docs/exec-plans/active/`](docs/exec-plans/active/)  |
+| Check known tech debt                       | [`docs/exec-plans/tech-debt-tracker.md`](docs/exec-plans/tech-debt-tracker.md) |
+| Check architectural quality of an area      | [`docs/QUALITY_SCORE.md`](docs/QUALITY_SCORE.md)      |
+| Understand the product + users              | [`docs/PRODUCT_SENSE.md`](docs/PRODUCT_SENSE.md)      |
+| See product feature specs                   | [`docs/product-specs/index.md`](docs/product-specs/index.md) |
+| Frontend code conventions                   | [`docs/FRONTEND.md`](docs/FRONTEND.md)                |
+| Visual design system                        | [`docs/DESIGN.md`](docs/DESIGN.md)                    |
+| Reliability targets + retry norms           | [`docs/RELIABILITY.md`](docs/RELIABILITY.md)          |
+| Secrets, token scopes, threat model         | [`docs/SECURITY.md`](docs/SECURITY.md)                |
+| External library docs (in-repo)             | [`docs/references/`](docs/references/)                |
+| Generated artifacts (DB schema, OpenAPI)    | [`docs/generated/`](docs/generated/)                  |
+| Next.js 16 caveats                          | [`nextjs-app/AGENTS.md`](nextjs-app/AGENTS.md)        |
+| Next.js installed-version docs              | `nextjs-app/node_modules/next/dist/docs/`             |
+| Symphony config reference                   | `WORKFLOW.md.example`                                 |
 
-Do not manually change issue states; Symphony and the engineering team manage transitions.
+---
 
-#### Retry & Continuation Runs
-- Symphony may re-spawn you if the previous attempt stalled, timed out, or failed.
-- If `attempt > 1`, check workspace history and PR comments to understand what was already done before continuing.
-- Do not redo work that is already committed or submitted.
+## Workflow checklist (per task)
 
-#### Proof of Work
-When you complete an issue, provide clear proof of work:
-- Open a Pull Request linked to the issue
-- Ensure CI checks pass
-- Write a clear PR description summarising changes, rationale, and test coverage
-- Do not close the issue yourself; Symphony and the review team handle acceptance
+Before opening a PR, confirm:
 
-#### Hooks
-Symphony runs shell hooks at lifecycle points (`after_create`, `before_run`, `after_run`, `before_remove`). These may set up dependencies, run migrations, or clean up. If a hook script exists in the workspace, assume it has already been executed before your session starts.
+- [ ] Read the assigned issue + 2–3 linked / related issues.
+- [ ] No edits outside the workspace; no Python edits.
+- [ ] No file exceeds 200–300 lines.
+- [ ] Layered model respected; no `UI → Repo` shortcuts.
+- [ ] Data crossing boundaries is Zod-parsed.
+- [ ] Tests exist for new `service.ts` / `repo.ts` logic.
+- [ ] Commits are signed `Co-Authored-By: TaQuangKhoi`.
+- [ ] PR description explains **why**, links the issue with `Fixes #N`.
+- [ ] CI is green (or red is explicitly justified).
 
-### Running Symphony
+---
 
-```bash
-symphony --workflow WORKFLOW.md
-```
+## When something is missing
 
-Optional overrides:
+If the harness lacks something you need (a doc, a lint, a hook, a script):
 
-| Flag | Purpose |
-|---|---|
-| `--poll-interval MS` | Override polling interval |
-| `--max-concurrent N` | Override concurrent agent cap |
-| `--workspace-root PATH` | Override workspace root |
-| `--log-level LEVEL` | Set log verbosity (DEBUG/INFO/WARNING/ERROR) |
-| `--port PORT` | Enable HTTP status server |
+1. **Don't work around it silently.** That hides the gap from the next agent.
+2. Open an issue describing the missing capability.
+3. If the fix fits in your current scope, include it in your PR with a
+   note in the description.
+4. If it changes a core belief, update
+   [`docs/design-docs/core-beliefs.md`](docs/design-docs/core-beliefs.md) in
+   the same PR.
 
-### Architecture Overview
-
-```
-GitHub Project Board
-        │  (poll active states)
-        ▼
-   Orchestrator  ◄──── WORKFLOW.md (config + prompt template)
-        │
-        ├── WorkspaceManager  →  ~/symphony_workspaces/<issue-id>/
-        │
-        └── AgentRunner  →  Spawns: you (coding agent)
-                                    ↓
-                             PR + CI (proof of work)
-                                    ↓
-                             Engineering team review
-```
-
-Symphony's source lives in the `symphony/` directory of this repository. Key modules:
-
-| Module | Responsibility |
-|---|---|
-| `orchestrator.py` | Poll loop, dispatch, stall detection, retry scheduling |
-| `agent_runner.py` | Spawn and monitor individual coding agents |
-| `workspace.py` | Create and clean up per-issue workspace directories |
-| `workflow_loader.py` | Parse `WORKFLOW.md` YAML front-matter + prompt template |
-| `config.py` | Typed config with env-var resolution and validation |
-| `tracker/` | GitHub Issues/Projects API integration |
+The harness is a living thing. Its quality is the agent's quality.
