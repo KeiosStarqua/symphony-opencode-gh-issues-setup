@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { renderMarpMarkdown } from "@/lib/marp";
 import { Button } from "@/components/ui/button";
 
@@ -31,7 +31,7 @@ function MarpDeckError({
 
 function MarpDeckSkeleton() {
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" data-testid="marp-loading">
       <div className="flex-1 flex items-center justify-center">
         <div className="space-y-4 w-full max-w-lg px-4">
           <div className="h-64 bg-muted animate-pulse rounded" />
@@ -55,28 +55,43 @@ export function MarpDeck({ markdown, className }: MarpDeckProps) {
   }>({ status: "loading" });
 
   useEffect(() => {
-    render();
-  }, []);
+    const doRender = async () => {
+      setState({ status: "loading" });
+      try {
+        const result = await renderMarpMarkdown(markdown);
+        setState({ status: "success", html: result.html, css: result.css });
+      } catch (err) {
+        setState({
+          status: "error",
+          error: err instanceof Error ? err.message : "Unknown error occurred",
+        });
+      }
+    };
+    doRender();
+  }, [markdown]);
 
-  const render = async () => {
-    setState({ status: "loading" });
-    try {
-      const result = await renderMarpMarkdown(markdown);
-      setState({ status: "success", html: result.html, css: result.css });
-    } catch (err) {
-      setState({
-        status: "error",
-        error: err instanceof Error ? err.message : "Unknown error occurred",
-      });
-    }
-  };
+  const handleRetry = useCallback(() => {
+    const doRender = async () => {
+      setState({ status: "loading" });
+      try {
+        const result = await renderMarpMarkdown(markdown);
+        setState({ status: "success", html: result.html, css: result.css });
+      } catch (err) {
+        setState({
+          status: "error",
+          error: err instanceof Error ? err.message : "Unknown error occurred",
+        });
+      }
+    };
+    doRender();
+  }, [markdown]);
 
   if (state.status === "loading") {
     return <MarpDeckSkeleton />;
   }
 
   if (state.status === "error") {
-    return <MarpDeckError error={state.error!} onRetry={render} />;
+    return <MarpDeckError error={state.error!} onRetry={handleRetry} />;
   }
 
   return (
