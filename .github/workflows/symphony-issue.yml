@@ -216,7 +216,7 @@ jobs:
       # ── Exponential backoff retry on failure ─────────────────────────────────
       # Delay: 10s * 2^(attempt-1), capped at 300 000 ms (5 min)
       - name: Schedule retry on failure
-        if: steps.eligibility.outputs.skip == 'false' && steps.agent-run.outcome == 'failure'
+        if: steps.eligibility.outputs.skip == 'false' && steps.agent-run.conclusion == 'failure'
         uses: actions/github-script@v7
         with:
           script: |
@@ -253,7 +253,7 @@ jobs:
           script: |
             const num            = context.issue.number;
             const wasSkipped     = '${{ steps.eligibility.outputs.skip }}' !== 'false';
-            const agentSucceeded = '${{ steps.agent-run.outcome }}' === 'success';
+            const agentSucceeded = '${{ steps.agent-run.conclusion }}' === 'success';
 
             // Nothing to clean up if we skipped (blocker / backoff / already-claimed)
             if (wasSkipped) return;
