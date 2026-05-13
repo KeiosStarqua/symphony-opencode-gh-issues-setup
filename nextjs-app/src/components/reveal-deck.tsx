@@ -86,12 +86,12 @@ function addCSS(href: string): HTMLLinkElement | null {
 export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
   const deckRef = useRef<HTMLDivElement>(null);
   const markdownRef = useRef(stripMarpFrontmatter(markdown));
-  const themeRef = useRef(theme);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isRetrying, setIsRetrying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    let destroyed = false;
     const insertedLinks: HTMLLinkElement[] = [];
 
     const trackCSS = (href: string) => {
@@ -109,7 +109,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
     const initReveal = () => {
       trackCSS(`${CDN}/dist/reset.css`);
       trackCSS(`${CDN}/dist/reveal.css`);
-      trackCSS(`${CDN}/dist/theme/${themeRef.current}.css`);
+      trackCSS(`${CDN}/dist/theme/${theme}.css`);
       trackCSS(`${CDN}/plugin/highlight/monokai.css`);
 
       loadScript(`${CDN}/dist/reveal.js`)
@@ -121,7 +121,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
           ])
         )
         .then(() => {
-          if (cancelled) return;
+          if (cancelled || destroyed) return;
           const w = window as unknown as RevealWindow;
           w.Reveal?.initialize({
             ...REVEAL_CONFIG,
@@ -131,7 +131,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
           setIsRetrying(false);
         })
         .catch((err: unknown) => {
-          if (cancelled) return;
+          if (cancelled || destroyed) return;
           const message =
             err instanceof Error ? err.message : "Failed to load slide deck. Check your network connection.";
           setLoadError(message);
@@ -139,10 +139,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
         });
     };
 
-    initReveal();
-
-    return () => {
-      cancelled = true;
+    const cleanup = () => {
       insertedLinks.forEach((link) => link.remove());
       const w = window as unknown as RevealWindow;
       try {
@@ -151,7 +148,15 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
         // destroy() may throw if called before full initialisation; safe to ignore
       }
     };
-  }, []);
+
+    initReveal();
+
+    return () => {
+      cancelled = true;
+      cleanup();
+      destroyed = true;
+    };
+  }, [theme]);
 
   const handleRetry = () => {
     const w = window as unknown as RevealWindow;
