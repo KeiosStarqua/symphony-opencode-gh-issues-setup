@@ -11,12 +11,12 @@ function SessionDetailSkeleton() {
 
       <main className="flex-1 w-full max-w-3xl mx-auto px-6 py-12">
         <div className="h-3 w-48 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
-        <div className="h-8 w-96 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
-        <div className="h-4 w-24 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-8" />
+        <div className="h-8 w-80 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-2" />
+        <div className="h-4 w-32 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-8" />
 
-        <div className="h-4 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
-        <div className="h-4 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
-        <div className="h-4 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-8" />
+        <div className="h-5 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
+        <div className="h-5 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
+        <div className="h-5 w-3/4 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-8" />
 
         <div className="h-3 w-24 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-3" />
         <div className="h-4 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-8" />
