@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import fs from "fs";
+import fs from "fs/promises";
 import path from "path";
 import { getSessionBySlug, sessions } from "@/lib/course";
 
@@ -27,7 +27,7 @@ export async function GET(
 
   let content: Buffer;
   try {
-    content = fs.readFileSync(slidePath);
+    content = await fs.readFile(slidePath);
   } catch {
     return new NextResponse(`Slide file not found for session: ${slug}`, { status: 404 });
   }
