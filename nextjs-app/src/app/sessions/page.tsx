@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { sessions, weekLabels, type Session } from "@/lib/course";
 import { truncate } from "@/lib/utils";
@@ -19,9 +19,11 @@ type FilterState = {
 function FilterBar({
   filters,
   onChange,
+  isDebouncing,
 }: {
   filters: FilterState;
   onChange: (f: FilterState) => void;
+  isDebouncing?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4 mb-8">
@@ -29,10 +31,11 @@ function FilterBar({
         <input
           type="search"
           aria-label="Search sessions by title"
-          placeholder="Search sessions…"
+          placeholder={isDebouncing ? "Filtering…" : "Search sessions…"}
           value={filters.search}
+          disabled={isDebouncing}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
-          className="w-full h-10 pl-9 pr-4 text-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500"
+          className="w-full h-10 pl-9 pr-4 text-sm bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed"
         />
         <svg
           className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400 dark:text-zinc-500 pointer-events-none"
@@ -169,6 +172,18 @@ export default function SessionsPage() {
     week: null,
     concept: null,
   });
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [isDebouncing, setIsDebouncing] = useState(false);
+
+  useEffect(() => {
+    if (filters.search === debouncedSearch) return;
+    setIsDebouncing(true);
+    const timer = setTimeout(() => {
+      setDebouncedSearch(filters.search);
+      setIsDebouncing(false);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [filters.search, debouncedSearch]);
 
   const filtered = useMemo(() => {
     return sessions.filter((s) => {
@@ -179,13 +194,13 @@ export default function SessionsPage() {
       )
         return false;
       if (
-        filters.search &&
-        !s.title.toLowerCase().includes(filters.search.toLowerCase())
+        debouncedSearch &&
+        !s.title.toLowerCase().includes(debouncedSearch.toLowerCase())
       )
         return false;
       return true;
     });
-  }, [filters]);
+  }, [filters.week, filters.concept, debouncedSearch]);
 
   const hasFilters = filters.search || filters.week !== null || filters.concept !== null;
 
@@ -217,7 +232,7 @@ export default function SessionsPage() {
           </p>
         </div>
 
-        <FilterBar filters={filters} onChange={setFilters} />
+        <FilterBar filters={filters} onChange={setFilters} isDebouncing={isDebouncing} />
 
         {filtered.length === 0 ? (
           <EmptyState {...filters} />
