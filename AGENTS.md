@@ -21,6 +21,16 @@ If you're touching the Next.js app, also read
 
 ---
 
+## Note on the Python orchestrator
+
+The `symphony/` directory and `pyproject.toml` are **reference material only**.
+The Python orchestrator is not running in production; it exists so agents and
+humans can understand the intended dispatch model. Do not run, modify, or depend
+on it for any operational task. All real work happens through GitHub Actions and
+the Next.js app.
+
+---
+
 ## Hard invariants (non-negotiable)
 
 1. **No manually-written Python.** Anything under `symphony/` or
@@ -39,6 +49,10 @@ If you're touching the Next.js app, also read
    or a typed SDK.
 8. **The repo is the system of record.** If a decision isn't in `docs/`
    or in code, it doesn't exist.
+9. **Always use `caveman` and `atomic-commits` skills for commits.** When
+   committing changes, load the `caveman` skill for ultra-compressed messages
+   and the `atomic-commits` skill to organize changes into clean, logical
+   commits. Never commit without using these skills.
 
 Want to break one? Write a design doc in `docs/design-docs/` first.
 
