@@ -82,7 +82,7 @@ export function MarpDeck({ markdown, className }: MarpDeckProps) {
   return (
     <div className={className}>
       <style>{state.css}</style>
-      <div dangerouslySetInnerHTML={{ __html: state.html }} />
+      <div dangerouslySetInnerHTML={{ __html: state.html ?? "" }} />
     </div>
   );
 }
