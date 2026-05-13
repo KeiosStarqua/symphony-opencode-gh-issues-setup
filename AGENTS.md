@@ -4,6 +4,52 @@
 
 
 
+## Kiến trúc & Nguyên tắc Code
+
+> **🏗️ Áp dụng Clean Architecture, SOLID và Feature Layer để giữ file code ngắn gọn, tách biệt, giảm git diff conflict.**
+
+### Clean Architecture
+
+- Chia code theo các lớp rõ ràng: **Domain → Application → Infrastructure → Presentation**.
+- Mỗi lớp chỉ phụ thuộc vào lớp bên trong (dependency rule).
+- Không để business logic lẫn vào UI hoặc infrastructure.
+
+### SOLID Principles
+
+- **S** — Single Responsibility: Mỗi file/class/function chỉ làm **một việc duy nhất**.
+- **O** — Open/Closed: Mở rộng qua abstraction, không sửa trực tiếp code cũ.
+- **L** — Liskov Substitution: Subtype phải thay thế được supertype mà không phá vỡ hành vi.
+- **I** — Interface Segregation: Tách interface nhỏ thay vì một interface lớn.
+- **D** — Dependency Inversion: Phụ thuộc vào abstraction, không phụ thuộc vào implementation cụ thể.
+
+### Feature Layer (Feature-First Structure)
+
+- Tổ chức code theo **feature** (tính năng) thay vì theo loại file (`components/`, `hooks/`, ...).
+- Mỗi feature là một thư mục độc lập, chứa đủ các lớp cần thiết của nó.
+- Ví dụ cấu trúc:
+  ```
+  src/
+    features/
+      auth/
+        components/
+        hooks/
+        services/
+        types.ts
+        index.ts
+      dashboard/
+        ...
+  ```
+- Ưu điểm: **file nhỏ hơn**, dễ đọc, dễ review, **giảm git diff conflict** khi nhiều agent/dev làm việc song song.
+
+### Quy tắc thực hành
+
+- Mỗi file **không quá 200–300 dòng**; nếu dài hơn, hãy tách thành file nhỏ hơn.
+- Ưu tiên tách logic thành custom hooks, services, hoặc utilities riêng biệt.
+- Không viết nhiều concern khác nhau trong cùng một file.
+- Khi thêm tính năng mới, tạo feature folder mới thay vì thêm vào file hiện có.
+
+---
+
 ## Commit Author
 
 - Always add TaQuangKhoi as a co-author on all commits
