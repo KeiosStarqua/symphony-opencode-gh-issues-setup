@@ -95,6 +95,7 @@ jobs:
             const nowMs      = Date.now();
             const eligible   = [];
             let rateLimited  = false;
+            let rateLimitResetDate = null;
 
             for (const issue of candidates) {
               const body = issue.body || '';
@@ -116,8 +117,8 @@ jobs:
                 } catch (e) {
                   if (e.status === 403 || (e.message && e.message.includes('rate limit'))) {
                     const resetTs = e.headers && e.headers['x-ratelimit-reset'];
-                    const resetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
-                    console.log(`Rate limited during blocker resolution for #${issue.number}. Reset at: ${resetDate}`);
+                    rateLimitResetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
+                    console.log(`Rate limited during blocker resolution for #${issue.number}. Reset at: ${rateLimitResetDate}`);
                     rateLimited = true;
                     break;
                   }
@@ -153,8 +154,8 @@ jobs:
               } catch (e) {
                 if (e.status === 403 || (e.message && e.message.includes('rate limit'))) {
                   const resetTs = e.headers && e.headers['x-ratelimit-reset'];
-                  const resetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
-                  console.log(`Rate limited during backoff check for #${issue.number}. Reset at: ${resetDate}`);
+                  rateLimitResetDate = resetTs ? new Date(parseInt(resetTs) * 1000).toISOString() : 'unknown';
+                  console.log(`Rate limited during backoff check for #${issue.number}. Reset at: ${rateLimitResetDate}`);
                   rateLimited = true;
                   break;
                 }
@@ -182,7 +183,10 @@ jobs:
 
             if (rateLimited) {
               core.setOutput('issue_numbers', '[]');
-              console.log('Rate limited during poll cycle – skipping dispatch this cycle');
+              const resetInfo = rateLimitResetDate
+                ? ` Rate limit resets at: ${rateLimitResetDate}.`
+                : '';
+              core.warning(`Rate limited during poll cycle – skipping dispatch this cycle.${resetInfo} Check GitHub API rate limit status for details.`);
               return;
             }
 
