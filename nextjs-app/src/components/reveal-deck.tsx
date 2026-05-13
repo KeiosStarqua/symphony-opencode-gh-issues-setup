@@ -149,6 +149,7 @@ export function RevealDeck({ markdown, theme = "night" }: RevealDeckProps) {
       }
     };
 
+    cleanup();
     initReveal();
 
     return () => {
