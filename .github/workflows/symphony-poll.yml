@@ -304,7 +304,7 @@ jobs:
       # instead of letting the agent fail with a cryptic auth error.
       - name: Verify GITHUB_TOKEN
         run: |
-          if ! gh auth status --quiet 2>&1; then
+          if ! gh auth status > /dev/null 2>&1; then
             echo "::error::GITHUB_TOKEN is invalid or expired. Please update the secret and re-run."
             exit 1
           fi
