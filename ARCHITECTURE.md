@@ -129,7 +129,12 @@ Dependencies flow forward only:
 
 ---
 
-## Symphony orchestrator (Python — read-only)
+## Symphony orchestrator (Python — reference only, not operational)
+
+> **Note:** The Python orchestrator (`symphony/`) is **reference material only**.
+> It is not running in production. It exists so agents and humans can understand
+> the intended dispatch model. Do not run, modify, or depend on it for any
+> operational task. All real work happens through GitHub Actions and the Next.js app.
 
 The Python side is treated as a **stable platform** for this repo. Per the
 top-level `AGENTS.md`: **do not modify Python code**. If you need a behaviour
