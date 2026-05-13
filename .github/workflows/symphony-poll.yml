@@ -298,6 +298,18 @@ jobs:
 
             core.setOutput('content', prompt);
 
+      # ── Verify GITHUB_TOKEN validity before spawning agent ────────────────────
+      # Required token scopes: repo, read:project, write:project
+      # If the token expired or was revoked, fail immediately with a clear message
+      # instead of letting the agent fail with a cryptic auth error.
+      - name: Verify GITHUB_TOKEN
+        run: |
+          if ! gh auth status --quiet 2>&1; then
+            echo "::error::GITHUB_TOKEN is invalid or expired. Please update the secret and re-run."
+            exit 1
+          fi
+          echo "GITHUB_TOKEN authentication verified."
+
       - name: Run opencode agent
         id: agent-run
         continue-on-error: true
