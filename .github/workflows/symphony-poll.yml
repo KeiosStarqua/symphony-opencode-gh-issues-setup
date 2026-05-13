@@ -352,9 +352,10 @@ jobs:
             }).catch(() => {});
 
             if (agentSucceeded) {
-              // Continuation retry: if the issue is still open after the agent run,
-              // keep the symphony label so the next poll re-dispatches it.
-              // If the issue is closed (agent merged PR), remove the label.
+              // Remove symphony label if:
+              //   (a) the issue is now closed, OR
+              //   (b) an open PR referencing this issue already exists
+              // Otherwise keep it so the next poll can continue working on it.
               const { data: issue } = await github.rest.issues.get({
                 owner: context.repo.owner, repo: context.repo.repo, issue_number: num,
               });
@@ -365,7 +366,22 @@ jobs:
                 }).catch(() => {});
                 console.log(`#${num} closed – symphony label removed`);
               } else {
-                console.log(`#${num} still open after success – keeping symphony label for continuation`);
+                // Check for an open PR that already covers this issue
+                const { data: searchResults } = await github.rest.search.issuesAndPullRequests({
+                  q: `repo:${context.repo.owner}/${context.repo.repo} is:pr is:open "closes #${num}"`,
+                  per_page: 5,
+                });
+                const hasOpenPR = searchResults.total_count > 0 ||
+                  searchResults.items.some(item => item.pull_request);
+                if (hasOpenPR) {
+                  await github.rest.issues.removeLabel({
+                    owner: context.repo.owner, repo: context.repo.repo,
+                    issue_number: num, name: 'symphony',
+                  }).catch(() => {});
+                  console.log(`#${num} has open PR(s) – removing symphony label to prevent re-dispatch`);
+                } else {
+                  console.log(`#${num} still open with no covering PR – keeping symphony label for continuation`);
+                }
               }
             }
             // On failure: symphony label was already re-added in the retry step above
