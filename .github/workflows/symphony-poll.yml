@@ -96,6 +96,12 @@ jobs:
             let rateLimited  = false;
             let rateLimitResetDate = null;
 
+            const withTimeout = (promise, ms = 10000) =>
+              Promise.race([
+                promise,
+                new Promise((_, reject) => setTimeout(() => reject(Object.assign(new Error('timeout'), { status: 403, message: 'timeout' })), ms)),
+              ]);
+
             for (const issue of candidates) {
               const body = issue.body || '';
 
@@ -105,9 +111,9 @@ jobs:
               for (const m of blockerMatches) {
                 const depNum = parseInt(m[1]);
                 try {
-                  const { data: dep } = await github.rest.issues.get({
+                  const { data: dep } = await withTimeout(github.rest.issues.get({
                     owner: context.repo.owner, repo: context.repo.repo, issue_number: depNum,
-                  });
+                  }));
                   if (dep.state === 'open') {
                     console.log(`#${issue.number} blocked by open #${depNum}`);
                     isBlocked = true;
@@ -129,15 +135,15 @@ jobs:
               // Sync the symphony-blocked label
               const hasBlockedLabel = issue.labels.some(l => l.name === 'symphony-blocked');
               if (isBlocked && !hasBlockedLabel) {
-                await github.rest.issues.addLabels({
+                await withTimeout(github.rest.issues.addLabels({
                   owner: context.repo.owner, repo: context.repo.repo,
                   issue_number: issue.number, labels: ['symphony-blocked'],
-                }).catch(() => {});
+                })).catch(() => {});
               } else if (!isBlocked && hasBlockedLabel) {
-                await github.rest.issues.removeLabel({
+                await withTimeout(github.rest.issues.removeLabel({
                   owner: context.repo.owner, repo: context.repo.repo,
                   issue_number: issue.number, name: 'symphony-blocked',
-                }).catch(() => {});
+                })).catch(() => {});
               }
               if (isBlocked) continue;
 
@@ -145,10 +151,10 @@ jobs:
               // Machine-readable retry comments: <!-- symphony:retry attempt=N after=<epoch_ms> -->
               let comments = [];
               try {
-                const result = await github.rest.issues.listComments({
+                const result = await withTimeout(github.rest.issues.listComments({
                   owner: context.repo.owner, repo: context.repo.repo,
                   issue_number: issue.number, per_page: 100,
-                });
+                }));
                 comments = result.data;
               } catch (e) {
                 if (e.status === 403 || (e.message && e.message.includes('rate limit'))) {
