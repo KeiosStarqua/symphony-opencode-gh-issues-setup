@@ -12,9 +12,8 @@ jobs:
     outputs:
       issue_numbers: ${{ steps.find-issues.outputs.issue_numbers }}
     permissions:
-      id-token: write
-      contents: write
-      pull-requests: write
+      contents: read
+      pull-requests: read
       issues: write
 
     steps:
@@ -229,7 +228,6 @@ jobs:
       max-parallel: 5
       fail-fast: false   # one failing agent must not cancel siblings
     permissions:
-      id-token: write
       contents: write
       pull-requests: write
       issues: write
@@ -316,11 +314,9 @@ jobs:
         id: agent-run
         continue-on-error: true
         uses: anomalyco/opencode/github@latest
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          model: openrouter/minimax/minimax-m2.7
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          model: github/openai/gpt-4.1-mini
           prompt: ${{ steps.prompt.outputs.content }}
 
       # ── Exponential backoff retry on failure ─────────────────────────────────

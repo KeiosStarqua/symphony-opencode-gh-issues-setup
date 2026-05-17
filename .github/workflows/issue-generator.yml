@@ -2,75 +2,208 @@ name: issue-generator
 
 on:
   schedule:
-    - cron: '0 */6 * * *'  # every 6 hours
-  workflow_dispatch:        # manual trigger for testing
+    - cron: '0 */6 * * *' # every 6 hours
+  workflow_dispatch: # manual trigger for testing
+
+env:
+  SECRET_PATTERNS: '(sk-[A-Za-z0-9_-]{10,}|gh[pousr]_[A-Za-z0-9_]{20,}|ghs_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|ACTIONS_ID_TOKEN_REQUEST_TOKEN=[^[:space:]]+|OPENROUTER_API_KEY=[^[:space:]]+|GITHUB_TOKEN=[^[:space:]]+)'
 
 jobs:
-  generate-issues:
+  analyze-issues:
     runs-on: ubuntu-latest
     permissions:
-      id-token: write
-      contents: write
-      pull-requests: write
-      issues: write
+      contents: read
+      issues: read
+    outputs:
+      sanitizer_failed: ${{ steps.sanitize.outputs.sanitizer_failed }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
         with:
           version: 9
 
-      - name: Run opencode to analyze and generate issues
+      - name: Run opencode analysis only
         uses: anomalyco/opencode/github@latest
-        env:
-          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          model: openrouter/minimax/minimax-m2.7
+          github_token: ${{ github.token }}
+          model: github/openai/gpt-4.1-mini
           prompt: |
-            You are an autonomous issue generator for this repository. Your job is to analyze
-            the codebase and create meaningful, actionable GitHub issues for improvements.
+            You are an autonomous issue analysis agent for this repository.
 
-            ## Repository context
-            This repo has two main parts:
-            1. `nextjs-app/` — A course presentation web app with 9 sessions on multi-agent
-               orchestration (Clean Architecture, Harness Engineering, OpenCode, Symphony, shadcn/ui).
-               It renders slides via Marp, has session pages, concepts index, and resource links.
-            2. `symphony/` — A Python orchestration engine that polls GitHub Issues and spawns
-               coding agents (OpenCode) to implement them autonomously via GitHub Actions.
-            3. `.github/workflows/` — Three workflows: symphony-issue.yml (label-triggered),
-               symphony-poll.yml (scheduled poll), opencode.yml (/oc comment trigger).
+            Security rules (mandatory):
+            - Never run or reference: env, printenv, set, export, cat /proc/*/environ.
+            - Never output tokens, secrets, credentials, or terminal logs.
+            - Never create, edit, or comment on GitHub issues/PRs directly.
+            - Only write analysis output to: /tmp/symphony-generated-issues.json
 
-            ## Your task
-            1. First check existing open issues to avoid duplicates:
-               gh issue list --state open --limit 50 --json number,title
+            Task:
+            1. Check existing open issues to avoid duplicates:
+               gh issue list --state open --limit 100 --json number,title
+            2. Analyze repo gaps in nextjs-app/src/, symphony/, and .github/workflows/.
+            3. Produce exactly 3-5 issue candidates as strict JSON array written to:
+               /tmp/symphony-generated-issues.json
 
-            2. Analyze the codebase for gaps. Look specifically at:
-               - nextjs-app/src/ for missing features, broken UX, missing error handling
-               - symphony/ Python modules for bugs, missing tests, incomplete features
-               - .github/workflows/ for reliability gaps, missing edge cases
-               - Course content in nextjs-app/src/content/slides/ for completeness
-               - nextjs-app/src/app/api/ routes for robustness
+            JSON schema:
+            [
+              {
+                "title": "string (concise)",
+                "body": "string (detailed with acceptance criteria)"
+              }
+            ]
 
-            3. Create 3-5 issues that are:
-               - Specific and actionable (an agent can implement without asking questions)
-               - Scoped to a single concern (not "improve everything")
-               - Not duplicating any existing open issue
+            No markdown fences. No extra files. No terminal transcript.
 
-            For each issue run:
-              gh issue create \
-                --title "<concise title>" \
-                --body "<detailed description with acceptance criteria>" \
-                --label "symphony"
+      - name: Sanitize and validate generated issue payload
+        id: sanitize
+        shell: bash
+        run: |
+          set -euo pipefail
+          ISSUE_FILE="/tmp/symphony-generated-issues.json"
+          SAFE_FILE="$RUNNER_TEMP/symphony-generated-issues.json"
 
-            ## Good issue examples for this codebase
-            - "Add error boundary to session slide page when Marp render fails"
-            - "symphony: add unit tests for orchestrator retry logic"
-            - "Add loading skeleton to sessions list page"
-            - "symphony-poll: fetch full issue body in prompt, not just number"
-            - "Add 404 page for unknown session slugs"
+          failed=false
 
-            Focus on quality over quantity. 3 great issues beat 10 vague ones.
+          if [ ! -s "$ISSUE_FILE" ]; then
+            echo "::error::Missing or empty generated issue payload: $ISSUE_FILE"
+            failed=true
+          fi
+
+          if [ "$failed" = "false" ] && ! jq -e 'type == "array" and length >= 3 and length <= 5 and all(.[]; has("title") and has("body") and (.title|type=="string") and (.body|type=="string"))' "$ISSUE_FILE" > /dev/null; then
+            echo "::error::Generated issue payload is not valid JSON array with title/body entries"
+            failed=true
+          fi
+
+          if [ "$failed" = "false" ] && grep -Eq "$SECRET_PATTERNS" "$ISSUE_FILE"; then
+            echo "::error::Sanitizer rejected payload due to secret-like content"
+            failed=true
+          fi
+
+          echo "sanitizer_failed=$failed" >> "$GITHUB_OUTPUT"
+
+          if [ "$failed" = "false" ]; then
+            cp "$ISSUE_FILE" "$SAFE_FILE"
+          fi
+
+      - name: Upload sanitized issue payload
+        if: steps.sanitize.outputs.sanitizer_failed != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: symphony-generated-issues
+          path: ${{ runner.temp }}/symphony-generated-issues.json
+
+      - name: Enforce sanitizer gate
+        if: steps.sanitize.outputs.sanitizer_failed == 'true'
+        run: |
+          echo "Sanitizer blocked generated issue payload. Stopping workflow."
+          exit 1
+
+  publish-issues:
+    needs: analyze-issues
+    if: needs.analyze-issues.outputs.sanitizer_failed != 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      contents: read
+
+    steps:
+      - name: Download sanitized issue payload
+        uses: actions/download-artifact@v4.1.3
+        with:
+          name: symphony-generated-issues
+          path: ${{ runner.temp }}
+
+      - name: Final sanitizer check before publishing
+        shell: bash
+        run: |
+          set -euo pipefail
+          ISSUE_FILE="$RUNNER_TEMP/symphony-generated-issues.json"
+          if grep -Eq "$SECRET_PATTERNS" "$ISSUE_FILE"; then
+            echo "::error::Final sanitizer rejected payload due to secret-like content"
+            exit 1
+          fi
+
+      - name: Publish issues deterministically
+        uses: actions/github-script@v7
+        env:
+          ISSUE_FILE: ${{ runner.temp }}/symphony-generated-issues.json
+        with:
+          script: |
+            const fs = require('fs');
+            const issueFile = process.env.ISSUE_FILE;
+            const payload = JSON.parse(fs.readFileSync(issueFile, 'utf8'));
+
+            const { data: openIssues } = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            const existingTitles = new Set(
+              openIssues
+                .filter((i) => !i.pull_request)
+                .map((i) => (i.title || '').trim().toLowerCase())
+            );
+
+            let created = 0;
+            for (const candidate of payload) {
+              const title = String(candidate.title || '').trim();
+              const body = String(candidate.body || '').trim();
+              if (!title || !body) continue;
+              if (existingTitles.has(title.toLowerCase())) {
+                console.log(`Skipping duplicate title: ${title}`);
+                continue;
+              }
+
+              await github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title,
+                body,
+                labels: ['symphony'],
+              });
+              created++;
+            }
+
+            core.info(`Published ${created} issue(s)`);
+
+  sanitizer-incident-response:
+    needs: analyze-issues
+    if: needs.analyze-issues.outputs.sanitizer_failed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Open sanitizer incident issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const title = '[SECURITY] issue-generator sanitizer blocked secret-like output';
+            const body = [
+              'The scheduled issue-generator workflow was blocked by the sanitizer gate.',
+              '',
+              '## Automated response',
+              '- Publishing step was skipped',
+              '- No issue body was posted from the rejected payload',
+              '',
+              '## Required follow-up',
+              '- [ ] Review the failed run logs',
+              '- [ ] Confirm no secret material was exposed in logs or artifacts',
+              '- [ ] Rotate potentially affected credentials (OPENROUTER_API_KEY / GITHUB_TOKEN) if any exposure is suspected',
+              '- [ ] Re-run workflow after mitigation',
+            ].join('\n');
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body,
+              labels: ['security'],
+            });
