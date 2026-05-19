@@ -62,9 +62,10 @@ Symphony turns project work into isolated, autonomous implementation runs
 Questions?
 `;
 
-const { html, css } = new Marp({ html: true }).render(markdown);
-
-const presentationHtml = `<!DOCTYPE html>
+export async function GET() {
+  try {
+    const { html, css } = new Marp({ html: true }).render(markdown);
+    const presentationHtml = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -80,11 +81,15 @@ const presentationHtml = `<!DOCTYPE html>
 ${html}
 </body>
 </html>`;
-
-export async function GET() {
-  return new NextResponse(presentationHtml, {
-    headers: {
-      "Content-Type": "text/html; charset=utf-8",
-    },
-  });
+    return new NextResponse(presentationHtml, {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+      },
+    });
+  } catch (error) {
+    return NextResponse.json(
+      { error: "Failed to render presentation", details: error instanceof Error ? error.message : String(error) },
+      { status: 500 }
+    );
+  }
 }
