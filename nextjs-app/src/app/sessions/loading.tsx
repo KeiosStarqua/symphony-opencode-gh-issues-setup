@@ -59,32 +59,6 @@ function WeekSectionSkeleton() {
   );
 }
 
-function FilterBarSkeleton() {
-  return (
-    <div className="flex flex-col gap-4 mb-8">
-      <div className="h-10 w-full bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-      <div className="flex flex-wrap gap-2">
-        <div className="h-7 w-12 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-        <div className="h-7 w-16 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-        <div className="h-7 w-16 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-        <div className="h-7 w-16 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-      </div>
-    </div>
-  );
-}
-
-function DownloadSectionSkeleton() {
-  return (
-    <div className="mt-12 p-5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <div className="h-4 w-40 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse mb-1" />
-        <div className="h-3 w-72 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-      </div>
-      <div className="h-9 w-28 bg-zinc-200 dark:bg-zinc-800 rounded animate-pulse" />
-    </div>
-  );
-}
-
 export default function Loading() {
   return (
     <div className="flex flex-col flex-1 bg-zinc-50 dark:bg-black font-mono">
