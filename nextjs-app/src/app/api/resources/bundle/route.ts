@@ -84,11 +84,25 @@ export async function GET() {
 
   addDirectoryToZip(zip, COURSE_BOOK_DIR, "course-book", COURSE_BOOK_DIR);
 
-  const zipBuffer = await zip.generateAsync({
-    type: "nodebuffer",
-    compression: "DEFLATE",
-    compressionOptions: { level: 6 },
-  });
+  let zipBuffer: Buffer;
+  try {
+    zipBuffer = await zip.generateAsync({
+      type: "nodebuffer",
+      compression: "DEFLATE",
+      compressionOptions: { level: 6 },
+    });
+  } catch (err) {
+    return NextResponse.json(
+      {
+        error: "Bundle generation failed",
+        message:
+          err instanceof Error
+            ? err.message
+            : "An unexpected error occurred while generating the course resources bundle.",
+      },
+      { status: 500 }
+    );
+  }
 
   return new NextResponse(new Uint8Array(zipBuffer), {
     status: 200,
